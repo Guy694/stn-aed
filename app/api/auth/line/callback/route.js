@@ -11,6 +11,14 @@ export async function GET(request) {
   const errorParam = searchParams.get('error');
 
   const loginUrl = new URL('/login', request.url);
+  const lineClientId = process.env.LINE_CLIENT_ID?.trim();
+  const lineClientSecret = process.env.LINE_CLIENT_SECRET?.trim();
+  const lineRedirectUri = process.env.LINE_REDIRECT_URI?.trim();
+
+  if (!lineClientId || !lineClientSecret || !lineRedirectUri) {
+    loginUrl.searchParams.set('error', 'line_config');
+    return NextResponse.redirect(loginUrl);
+  }
 
   if (errorParam) {
     loginUrl.searchParams.set('error', 'line_denied');
@@ -40,9 +48,9 @@ export async function GET(request) {
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code,
-        redirect_uri: process.env.LINE_REDIRECT_URI,
-        client_id: process.env.LINE_CLIENT_ID,
-        client_secret: process.env.LINE_CLIENT_SECRET,
+        redirect_uri: lineRedirectUri,
+        client_id: lineClientId,
+        client_secret: lineClientSecret,
       }),
     });
 
