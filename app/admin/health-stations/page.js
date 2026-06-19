@@ -9,6 +9,18 @@ import {
 
 import { apiFetch } from '@/app/lib/client-api';
 
+const EQUIPMENT_STATUS_FIELDS = [
+  'bp_monitor_status',
+  'dtx_status',
+  'scale_status',
+  'height_meter_status',
+  'waist_tape_status',
+  'pulse_oximeter_status',
+  'telemedicine_device_status',
+  'id_card_reader_status',
+  'internet_status',
+];
+
 export default function AdminHealthStationsPage() {
   const [user, setUser] = useState(null);
   const [list, setList] = useState([]);
@@ -68,6 +80,8 @@ export default function AdminHealthStationsPage() {
   const filtered = list.filter((h) =>
     !search ||
     h.station_name?.toLowerCase().includes(search.toLowerCase()) ||
+    h.facility_code?.toLowerCase().includes(search.toLowerCase()) ||
+    h.service_unit_type?.toLowerCase().includes(search.toLowerCase()) ||
     h.district_name?.toLowerCase().includes(search.toLowerCase()) ||
     h.tambon_name?.toLowerCase().includes(search.toLowerCase())
   );
@@ -120,7 +134,7 @@ export default function AdminHealthStationsPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาชื่อสถานี, อำเภอ, ตำบล..."
+              placeholder="ค้นหารหัส, ชื่อสถานี, อำเภอ, ตำบล..."
               className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all text-sm shadow-sm"
             />
             {search && (
@@ -153,7 +167,7 @@ export default function AdminHealthStationsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50">
-                    {['#', 'ชื่อสถานี', 'อำเภอ', 'ตำบล', 'ประเภท', 'เครื่องมือ', 'AOM', 'เปิดบริการ', 'พิกัด'].map((label) => (
+                    {['#', 'รหัส', 'ชื่อสถานี', 'อำเภอ', 'ตำบล', 'ประเภท', 'นำร่อง', 'เครื่องมือ', 'เปิดบริการ', 'พิกัด'].map((label) => (
                       <th key={label} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 whitespace-nowrap">
                         {label}
                       </th>
@@ -163,10 +177,12 @@ export default function AdminHealthStationsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filtered.map((h) => {
-                    const equipCount = [h.has_scale, h.has_bp_monitor, h.has_dtx, h.has_waist_tape, h.has_educational_materials].filter(Boolean).length;
+                    const equipCount = EQUIPMENT_STATUS_FIELDS.filter((field) => h[field] === 'working').length;
+                    const brokenCount = EQUIPMENT_STATUS_FIELDS.filter((field) => h[field] === 'broken').length;
                     return (
                       <tr key={h.id} className="hover:bg-slate-50 transition-colors group">
                         <td className="px-4 py-3 text-slate-400 font-mono text-xs">{h.id}</td>
+                        <td className="px-4 py-3 text-slate-500 font-mono text-xs">{h.facility_code || '-'}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center flex-shrink-0">
@@ -185,19 +201,21 @@ export default function AdminHealthStationsPage() {
                                 : 'bg-slate-50 text-slate-600 border-slate-200'
                             }`}
                           >
-                            {h.station_type === 'rphst' ? 'รพ.สต.' : 'ชุมชน'}
+                            {h.service_unit_type || (h.station_type === 'rphst' ? 'รพ.สต.' : 'ชุมชน')}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`px-2 py-0.5 rounded-lg border text-xs font-bold ${equipCount >= 4 ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : equipCount >= 2 ? 'bg-amber-50 text-amber-700 border-amber-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
-                            {equipCount}/5
+                          <span className={`px-2 py-0.5 rounded-lg border text-xs font-medium ${h.is_pilot ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                            {h.is_pilot ? 'ใช่' : 'ไม่ใช่'}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`flex items-center gap-1 text-xs font-medium ${h.has_aom_assigned ? 'text-emerald-600' : 'text-slate-400'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${h.has_aom_assigned ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                            {h.has_aom_assigned ? 'มี' : 'ไม่มี'}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className={`px-2 py-0.5 rounded-lg border text-xs font-bold ${equipCount >= 7 ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : equipCount >= 4 ? 'bg-amber-50 text-amber-700 border-amber-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
+                              {equipCount}/9
+                            </span>
+                            {brokenCount > 0 && <span className="text-xs font-medium text-amber-600">ชำรุด {brokenCount}</span>}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <span className={`flex items-center gap-1.5 text-xs font-medium ${h.is_open ? 'text-emerald-600' : 'text-slate-400'}`}>

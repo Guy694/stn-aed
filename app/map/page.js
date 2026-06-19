@@ -417,12 +417,15 @@ export default function MapPage() {
               </div>
               <div className="space-y-1.5 text-xs">
                 {[
-                  { label: 'เครื่องชั่ง/วัดส่วนสูง', value: healthStationList.filter((f) => f.has_scale).length },
-                  { label: 'เครื่องวัดความดัน',        value: healthStationList.filter((f) => f.has_bp_monitor).length },
-                  { label: 'เครื่องเจาะ DTX',           value: healthStationList.filter((f) => f.has_dtx).length },
-                  { label: 'สายวัดรอบเอว',              value: healthStationList.filter((f) => f.has_waist_tape).length },
-                  { label: 'มี อสม. ประจำ',             value: healthStationList.filter((f) => f.has_aom_assigned).length },
-                  { label: 'มีสื่อ/โปสเตอร์',           value: healthStationList.filter((f) => f.has_educational_materials).length },
+                  { label: 'ความดันดิจิทัล',            value: healthStationList.filter((f) => f.bp_monitor_status === 'working').length },
+                  { label: 'ตรวจน้ำตาลปลายนิ้ว',       value: healthStationList.filter((f) => f.dtx_status === 'working').length },
+                  { label: 'เครื่องชั่งน้ำหนัก',        value: healthStationList.filter((f) => f.scale_status === 'working').length },
+                  { label: 'เครื่องวัดส่วนสูง',         value: healthStationList.filter((f) => f.height_meter_status === 'working').length },
+                  { label: 'สายวัดรอบเอว',              value: healthStationList.filter((f) => f.waist_tape_status === 'working').length },
+                  { label: 'เครื่องวัดออกซิเจน',        value: healthStationList.filter((f) => f.pulse_oximeter_status === 'working').length },
+                  { label: 'Tablet/Notebook',            value: healthStationList.filter((f) => f.telemedicine_device_status === 'working').length },
+                  { label: 'เครื่องอ่านบัตร',            value: healthStationList.filter((f) => f.id_card_reader_status === 'working').length },
+                  { label: 'Internet SIM/Wi-Fi',         value: healthStationList.filter((f) => f.internet_status === 'working').length },
                 ].map((row) => (
                   <div key={row.label} className="flex justify-between">
                     <span className="text-slate-500">{row.label}</span>

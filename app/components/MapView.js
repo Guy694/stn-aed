@@ -43,39 +43,61 @@ const AED_ICON_SELECTED = L.icon({
   popupAnchor: [0, -48],
 });
 
-// ── Dental icon (tooth – SVG divIcon) ──
-const makeDentalIcon = (size = 36, selected = false) => L.divIcon({
-  className: '',
-  html: `<div style="
-    width:${size}px;height:${size}px;
-    background:linear-gradient(135deg,#7c3aed,#6d28d9);
-    border-radius:50%;
-    border:${selected ? '3px solid #fff' : '2px solid rgba(255,255,255,0.8)'};
-    box-shadow:0 ${selected ? '6' : '3'}px ${selected ? '18' : '10'}px rgba(124,58,237,0.5);
-    display:flex;align-items:center;justify-content:center;
-  "><svg xmlns='http://www.w3.org/2000/svg' width='${Math.round(size*0.55)}' height='${Math.round(size*0.55)}' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2C8 2 5 5 5 8c0 2 .5 3.5 1 5l1 5c.3 1.5 1.5 2.5 2.5 2.5S11 19 12 17c1 2 1.5 3.5 2.5 3.5S16.7 19.5 17 18l1-5c.5-1.5 1-3 1-5 0-3-3-6-7-6z'/></svg></div>`,
+// ── Dental icon (PNG marker) ──
+const makeDentalIcon = (size = 36) => L.icon({
+  iconUrl: publicPath('/img/dental.png'),
   iconSize: [size, size],
-  iconAnchor: [size / 2, size / 2],
-  popupAnchor: [0, -(size / 2) - 4],
+  iconAnchor: [size / 2, size],
+  popupAnchor: [0, -size],
 });
 const DENTAL_ICON = makeDentalIcon(36);
-const DENTAL_ICON_SELECTED = makeDentalIcon(46, true);
+const DENTAL_ICON_SELECTED = makeDentalIcon(46);
 const NAVIGATION_BUTTON_CLASS = 'mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500';
 
-// ── Health Station icon (heart-pulse – SVG divIcon) ──
+const HEALTH_STATION_EQUIPMENT = [
+  { field: 'bp_monitor_status', label: 'ความดัน' },
+  { field: 'dtx_status', label: 'น้ำตาล' },
+  { field: 'scale_status', label: 'ชั่งน้ำหนัก' },
+  { field: 'height_meter_status', label: 'วัดส่วนสูง' },
+  { field: 'waist_tape_status', label: 'รอบเอว' },
+  { field: 'pulse_oximeter_status', label: 'ออกซิเจน' },
+  { field: 'telemedicine_device_status', label: 'Tablet/Notebook' },
+  { field: 'id_card_reader_status', label: 'อ่านบัตร' },
+  { field: 'internet_status', label: 'Internet' },
+];
+
+function healthStationStatusLabel(status) {
+  if (status === 'working') return 'ใช้ได้';
+  if (status === 'broken') return 'ชำรุด';
+  if (status === 'missing') return 'ไม่มี';
+  return 'ไม่ระบุ';
+}
+
+function healthStationStatusClass(status) {
+  if (status === 'working') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  if (status === 'broken') return 'bg-amber-50 text-amber-700 border-amber-200';
+  if (status === 'missing') return 'bg-red-50 text-red-700 border-red-200';
+  return 'bg-slate-50 text-slate-500 border-slate-200';
+}
+
+// ── Health Station icon (PNG marker) ──
 const makeHealthStationIcon = (size = 36, selected = false, isOpen = true) => L.divIcon({
   className: '',
-  html: `<div style="
-    width:${size}px;height:${size}px;
-    background:linear-gradient(135deg,${isOpen ? '#0ea5e9,#0284c7' : '#64748b,#475569'});
-    border-radius:${Math.round(size * 0.28)}px;
-    border:${selected ? '3px solid #fff' : '2px solid rgba(255,255,255,0.8)'};
-    box-shadow:0 ${selected ? '6' : '3'}px ${selected ? '18' : '10'}px rgba(14,165,233,0.5);
-    display:flex;align-items:center;justify-content:center;
-  "><svg xmlns='http://www.w3.org/2000/svg' width='${Math.round(size*0.55)}' height='${Math.round(size*0.55)}' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/></svg></div>`,
+  html: `<img
+    src="${publicPath('/health.png')}"
+    alt=""
+    style="
+      width:${size}px;
+      height:${size}px;
+      display:block;
+      filter:${isOpen ? 'drop-shadow(0 4px 10px rgba(14,165,233,0.35))' : 'grayscale(1) saturate(0.45) opacity(0.78) drop-shadow(0 3px 8px rgba(71,85,105,0.35))'};
+      transform:${selected ? 'scale(1.08)' : 'scale(1)'};
+      transform-origin:center bottom;
+    "
+  />`,
   iconSize: [size, size],
-  iconAnchor: [size / 2, size / 2],
-  popupAnchor: [0, -(size / 2) - 4],
+  iconAnchor: [size / 2, size],
+  popupAnchor: [0, -size],
 });
 
 // User location icon — pulsing blue dot
@@ -473,8 +495,8 @@ export default function MapView({
             <Popup maxWidth={280} className="aed-popup">
               <div className="min-w-[220px] p-1">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center flex-shrink-0 shadow-md">
-                    <span style={{ color: 'white', fontSize: '16px', fontWeight: '900', lineHeight: 1 }}>✚</span>
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0 border border-emerald-100">
+                    <span aria-hidden="true" className="h-8 w-8 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${publicPath('/img/hospital.png')}")` }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-sm text-slate-900 leading-tight">{f.name}</h3>
@@ -541,8 +563,8 @@ export default function MapView({
             <Popup maxWidth={300} className="aed-popup">
               <div className="min-w-[240px] p-1">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center flex-shrink-0 shadow-md">
-                    <Heart className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center flex-shrink-0 border border-red-100">
+                    <span aria-hidden="true" className="h-8 w-8 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${publicPath('/img/aed.png')}")` }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-sm text-slate-900 leading-tight">{f.location_name}</h3>
@@ -623,8 +645,8 @@ export default function MapView({
             <Popup maxWidth={340} className="aed-popup">
               <div className="min-w-[240px] p-1">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2C8 2 5 5 5 8c0 2 .5 3.5 1 5l1 5c.3 1.5 1.5 2.5 2.5 2.5S11 19 12 17c1 2 1.5 3.5 2.5 3.5S16.7 19.5 17 18l1-5c.5-1.5 1-3 1-5 0-3-3-6-7-6z"/></svg>
+                  <div className="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center flex-shrink-0 border border-violet-100">
+                    <span aria-hidden="true" className="h-9 w-9 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${publicPath('/img/dental.png')}")` }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-sm text-slate-900 leading-tight">{f.facility_name}</h3>
@@ -765,15 +787,18 @@ export default function MapView({
             <Popup maxWidth={300} className="aed-popup">
               <div className="min-w-[240px] p-1">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md ${f.is_open ? 'bg-gradient-to-br from-sky-400 to-sky-600' : 'bg-gradient-to-br from-slate-400 to-slate-600'}`}>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${f.is_open ? 'bg-sky-50 border-sky-100' : 'bg-slate-50 border-slate-200'}`}>
+                    <span aria-hidden="true" className={`h-9 w-9 bg-contain bg-center bg-no-repeat ${f.is_open ? '' : 'grayscale opacity-75'}`} style={{ backgroundImage: `url("${publicPath('/health.png')}")` }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-sm text-slate-900 leading-tight">{f.station_name}</h3>
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium border ${f.station_type === 'rphst' ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-sky-50 text-sky-700 border-sky-200'}`}>
-                        {f.station_type === 'rphst' ? 'ใน รพ.สต.' : 'จุดชุมชน'}
+                        {f.service_unit_type || (f.station_type === 'rphst' ? 'ใน รพ.สต.' : 'จุดชุมชน')}
                       </span>
+                      {f.is_pilot ? (
+                        <span className="text-xs px-2 py-0.5 rounded-full font-medium border bg-amber-50 text-amber-700 border-amber-200">นำร่อง</span>
+                      ) : null}
                       <span className={`flex items-center gap-1 text-xs font-medium ${f.is_open ? 'text-emerald-600' : 'text-slate-400'}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${f.is_open ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                         {f.is_open ? 'เปิดให้บริการ' : 'ปิดชั่วคราว'}
@@ -782,6 +807,9 @@ export default function MapView({
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs text-slate-600 bg-slate-50 rounded-xl p-3">
+                  {f.facility_code && (
+                    <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">รหัส</span><span className="font-mono font-medium text-slate-700">{f.facility_code}</span></div>
+                  )}
                   {f.target_area && (
                     <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">พื้นที่</span><span className="font-medium text-slate-700">{f.target_area}</span></div>
                   )}
@@ -794,11 +822,11 @@ export default function MapView({
                   <div className="pt-2 border-t border-slate-200">
                     <p className="text-[11px] text-slate-500 font-semibold mb-1.5">อุปกรณ์</p>
                     <div className="flex flex-wrap gap-1">
-                      {f.has_scale ? <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">⚖️ ชั่ง/วัดสูง</span> : null}
-                      {f.has_bp_monitor ? <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">💉 วัดความดัน</span> : null}
-                      {f.has_dtx ? <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">🩸 เจาะ DTX</span> : null}
-                      {f.has_waist_tape ? <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">📏 สายรอบเอว</span> : null}
-                      {!f.has_scale && !f.has_bp_monitor && !f.has_dtx && !f.has_waist_tape && <span className="text-slate-400 text-[10px]">ไม่มีข้อมูล</span>}
+                      {HEALTH_STATION_EQUIPMENT.map(({ field, label }) => (
+                        <span key={field} className={`px-1.5 py-0.5 rounded-md border text-[10px] ${healthStationStatusClass(f[field])}`}>
+                          {label}: {healthStationStatusLabel(f[field])}
+                        </span>
+                      ))}
                     </div>
                   </div>
                   <div className="flex gap-2 mt-1">
@@ -814,6 +842,9 @@ export default function MapView({
                   ) : null}
                   {f.aom_schedule && (
                     <div className="flex gap-2 pt-1 border-t border-slate-200 mt-1"><span className="text-slate-400 w-20 flex-shrink-0">ตาราง อสม.</span><span className="font-medium text-slate-700">{f.aom_schedule}</span></div>
+                  )}
+                  {(f.surveyor || f.surveyed_at) && (
+                    <div className="flex gap-2 pt-1 border-t border-slate-200 mt-1"><span className="text-slate-400 w-20 flex-shrink-0">สำรวจ</span><span className="font-medium text-slate-700">{[f.surveyor, f.surveyed_at].filter(Boolean).join(' · ')}</span></div>
                   )}
                 </div>
                 {f.lat != null && (

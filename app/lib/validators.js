@@ -52,6 +52,12 @@ function oneOf(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
 }
 
+function equipmentStatus(value, hasValue) {
+  const normalized = oneOf(value, ['unknown', 'working', 'broken', 'missing'], null);
+  if (normalized) return normalized;
+  return booleanInt(hasValue, 0) ? 'working' : 'unknown';
+}
+
 export function validationResponse(error) {
   return Response.json(
     { error: error.message || 'ข้อมูลไม่ถูกต้อง', details: error.details || {} },
@@ -122,18 +128,44 @@ export function validateDentalPayload(body = {}) {
 
 export function validateHealthStationPayload(body = {}) {
   const { lat, lon } = coordinates(body.lat, body.lon);
+  const bpMonitorStatus = equipmentStatus(body.bp_monitor_status, body.has_bp_monitor);
+  const dtxStatus = equipmentStatus(body.dtx_status, body.has_dtx);
+  const scaleStatus = equipmentStatus(body.scale_status, body.has_scale);
+  const heightMeterStatus = equipmentStatus(body.height_meter_status, body.has_height_meter);
+  const waistTapeStatus = equipmentStatus(body.waist_tape_status, body.has_waist_tape);
+  const pulseOximeterStatus = equipmentStatus(body.pulse_oximeter_status, body.has_pulse_oximeter);
+  const telemedicineDeviceStatus = equipmentStatus(body.telemedicine_device_status, body.has_telemedicine_device);
+  const idCardReaderStatus = equipmentStatus(body.id_card_reader_status, body.has_id_card_reader);
+  const internetStatus = equipmentStatus(body.internet_status, body.has_internet);
 
   return {
+    facility_code: text(body.facility_code, { max: 20 }),
     station_name: text(body.station_name, { required: true, max: 255 }),
+    service_unit_type: text(body.service_unit_type, { max: 100 }),
     district_name: text(body.district_name, { max: 150 }),
     tambon_name: text(body.tambon_name, { max: 150 }),
     target_area: text(body.target_area, { max: 255 }),
     station_type: oneOf(body.station_type, ['community', 'rphst'], 'community'),
-    portable_equipment: booleanInt(body.portable_equipment, 1),
-    has_scale: booleanInt(body.has_scale, 0),
-    has_bp_monitor: booleanInt(body.has_bp_monitor, 0),
-    has_dtx: booleanInt(body.has_dtx, 0),
-    has_waist_tape: booleanInt(body.has_waist_tape, 0),
+    is_pilot: booleanInt(body.is_pilot, 0),
+    portable_equipment: booleanInt(body.portable_equipment, 0),
+    bp_monitor_status: bpMonitorStatus,
+    has_bp_monitor: bpMonitorStatus === 'working' ? 1 : 0,
+    dtx_status: dtxStatus,
+    has_dtx: dtxStatus === 'working' ? 1 : 0,
+    scale_status: scaleStatus,
+    has_scale: scaleStatus === 'working' ? 1 : 0,
+    height_meter_status: heightMeterStatus,
+    has_height_meter: heightMeterStatus === 'working' ? 1 : 0,
+    waist_tape_status: waistTapeStatus,
+    has_waist_tape: waistTapeStatus === 'working' ? 1 : 0,
+    pulse_oximeter_status: pulseOximeterStatus,
+    has_pulse_oximeter: pulseOximeterStatus === 'working' ? 1 : 0,
+    telemedicine_device_status: telemedicineDeviceStatus,
+    has_telemedicine_device: telemedicineDeviceStatus === 'working' ? 1 : 0,
+    id_card_reader_status: idCardReaderStatus,
+    has_id_card_reader: idCardReaderStatus === 'working' ? 1 : 0,
+    internet_status: internetStatus,
+    has_internet: internetStatus === 'working' ? 1 : 0,
     has_educational_materials: booleanInt(body.has_educational_materials, 0),
     has_aom_assigned: booleanInt(body.has_aom_assigned, 0),
     aom_schedule: text(body.aom_schedule, { max: 2000 }),
@@ -141,6 +173,8 @@ export function validateHealthStationPayload(body = {}) {
     open_hours: text(body.open_hours, { max: 255 }),
     lat,
     lon,
+    surveyor: text(body.surveyor, { max: 255 }),
+    surveyed_at: text(body.surveyed_at, { max: 100 }),
     notes: text(body.notes, { max: 2000 }),
   };
 }

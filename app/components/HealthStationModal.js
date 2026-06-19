@@ -25,16 +25,33 @@ function createFormState(station) {
   if (!station) return { ...EMPTY_FORM };
 
   return {
+    facility_code: station.facility_code || '',
     station_name: station.station_name || '',
+    service_unit_type: station.service_unit_type || '',
     district_name: station.district_name || '',
     tambon_name: station.tambon_name || '',
     target_area: station.target_area || '',
     station_type: station.station_type || 'community',
+    is_pilot: !!station.is_pilot,
     portable_equipment: !!station.portable_equipment,
+    bp_monitor_status: station.bp_monitor_status || statusFromBool(station.has_bp_monitor),
+    dtx_status: station.dtx_status || statusFromBool(station.has_dtx),
+    scale_status: station.scale_status || statusFromBool(station.has_scale),
+    height_meter_status: station.height_meter_status || statusFromBool(station.has_height_meter),
+    waist_tape_status: station.waist_tape_status || statusFromBool(station.has_waist_tape),
+    pulse_oximeter_status: station.pulse_oximeter_status || statusFromBool(station.has_pulse_oximeter),
+    telemedicine_device_status: station.telemedicine_device_status || statusFromBool(station.has_telemedicine_device),
+    id_card_reader_status: station.id_card_reader_status || statusFromBool(station.has_id_card_reader),
+    internet_status: station.internet_status || statusFromBool(station.has_internet),
     has_scale: !!station.has_scale,
     has_bp_monitor: !!station.has_bp_monitor,
     has_dtx: !!station.has_dtx,
+    has_height_meter: !!station.has_height_meter,
     has_waist_tape: !!station.has_waist_tape,
+    has_pulse_oximeter: !!station.has_pulse_oximeter,
+    has_telemedicine_device: !!station.has_telemedicine_device,
+    has_id_card_reader: !!station.has_id_card_reader,
+    has_internet: !!station.has_internet,
     has_educational_materials: !!station.has_educational_materials,
     has_aom_assigned: !!station.has_aom_assigned,
     aom_schedule: station.aom_schedule || '',
@@ -42,21 +59,40 @@ function createFormState(station) {
     open_hours: station.open_hours || '',
     lat: station.lat ?? '',
     lon: station.lon ?? '',
+    surveyor: station.surveyor || '',
+    surveyed_at: station.surveyed_at || '',
     notes: station.notes || '',
   };
 }
 
 const EMPTY_FORM = {
+  facility_code: '',
   station_name: '',
+  service_unit_type: '',
   district_name: '',
   tambon_name: '',
   target_area: '',
   station_type: 'community',
-  portable_equipment: true,
+  is_pilot: false,
+  portable_equipment: false,
+  bp_monitor_status: 'unknown',
+  dtx_status: 'unknown',
+  scale_status: 'unknown',
+  height_meter_status: 'unknown',
+  waist_tape_status: 'unknown',
+  pulse_oximeter_status: 'unknown',
+  telemedicine_device_status: 'unknown',
+  id_card_reader_status: 'unknown',
+  internet_status: 'unknown',
   has_scale: false,
   has_bp_monitor: false,
   has_dtx: false,
+  has_height_meter: false,
   has_waist_tape: false,
+  has_pulse_oximeter: false,
+  has_telemedicine_device: false,
+  has_id_card_reader: false,
+  has_internet: false,
   has_educational_materials: false,
   has_aom_assigned: false,
   aom_schedule: '',
@@ -64,8 +100,18 @@ const EMPTY_FORM = {
   open_hours: '',
   lat: '',
   lon: '',
+  surveyor: '',
+  surveyed_at: '',
   notes: '',
 };
+
+function statusFromBool(value) {
+  return value ? 'working' : 'unknown';
+}
+
+function isWorking(value) {
+  return value === 'working';
+}
 
 export default function HealthStationModal({ station, onClose, onSave }) {
   const isEdit = !!station?.id;
@@ -92,11 +138,27 @@ export default function HealthStationModal({ station, onClose, onSave }) {
           station_name: form.station_name || 'ตำแหน่งที่เลือก',
           station_type: form.station_type,
           district_name: form.district_name || '',
+          service_unit_type: form.service_unit_type || '',
+          is_pilot: form.is_pilot,
           is_open: form.is_open,
-          has_scale: form.has_scale,
-          has_bp_monitor: form.has_bp_monitor,
-          has_dtx: form.has_dtx,
-          has_waist_tape: form.has_waist_tape,
+          bp_monitor_status: form.bp_monitor_status,
+          dtx_status: form.dtx_status,
+          scale_status: form.scale_status,
+          height_meter_status: form.height_meter_status,
+          waist_tape_status: form.waist_tape_status,
+          pulse_oximeter_status: form.pulse_oximeter_status,
+          telemedicine_device_status: form.telemedicine_device_status,
+          id_card_reader_status: form.id_card_reader_status,
+          internet_status: form.internet_status,
+          has_scale: isWorking(form.scale_status),
+          has_bp_monitor: isWorking(form.bp_monitor_status),
+          has_dtx: isWorking(form.dtx_status),
+          has_height_meter: isWorking(form.height_meter_status),
+          has_waist_tape: isWorking(form.waist_tape_status),
+          has_pulse_oximeter: isWorking(form.pulse_oximeter_status),
+          has_telemedicine_device: isWorking(form.telemedicine_device_status),
+          has_id_card_reader: isWorking(form.id_card_reader_status),
+          has_internet: isWorking(form.internet_status),
           has_educational_materials: form.has_educational_materials,
           has_aom_assigned: form.has_aom_assigned,
           portable_equipment: form.portable_equipment,
@@ -135,11 +197,17 @@ export default function HealthStationModal({ station, onClose, onSave }) {
     try {
       const payload = {
         ...form,
+        is_pilot: form.is_pilot ? 1 : 0,
         portable_equipment: form.portable_equipment ? 1 : 0,
-        has_scale: form.has_scale ? 1 : 0,
-        has_bp_monitor: form.has_bp_monitor ? 1 : 0,
-        has_dtx: form.has_dtx ? 1 : 0,
-        has_waist_tape: form.has_waist_tape ? 1 : 0,
+        has_scale: isWorking(form.scale_status) ? 1 : 0,
+        has_bp_monitor: isWorking(form.bp_monitor_status) ? 1 : 0,
+        has_dtx: isWorking(form.dtx_status) ? 1 : 0,
+        has_height_meter: isWorking(form.height_meter_status) ? 1 : 0,
+        has_waist_tape: isWorking(form.waist_tape_status) ? 1 : 0,
+        has_pulse_oximeter: isWorking(form.pulse_oximeter_status) ? 1 : 0,
+        has_telemedicine_device: isWorking(form.telemedicine_device_status) ? 1 : 0,
+        has_id_card_reader: isWorking(form.id_card_reader_status) ? 1 : 0,
+        has_internet: isWorking(form.internet_status) ? 1 : 0,
         has_educational_materials: form.has_educational_materials ? 1 : 0,
         has_aom_assigned: form.has_aom_assigned ? 1 : 0,
         is_open: form.is_open ? 1 : 0,
@@ -170,12 +238,23 @@ export default function HealthStationModal({ station, onClose, onSave }) {
     setSaving(false);
   };
 
+  const statusOptions = [
+    { value: 'unknown', label: 'ไม่ระบุ' },
+    { value: 'working', label: 'มีและใช้งานได้' },
+    { value: 'broken', label: 'มีแต่ชำรุด' },
+    { value: 'missing', label: 'ไม่มี' },
+  ];
+
   const equipmentItems = [
-    { field: 'has_scale', label: 'เครื่องชั่งน้ำหนัก' },
-    { field: 'has_bp_monitor', label: 'เครื่องวัดความดัน' },
-    { field: 'has_dtx', label: 'เครื่องตรวจน้ำตาล (DTX)' },
-    { field: 'has_waist_tape', label: 'สายวัดรอบเอว' },
-    { field: 'has_educational_materials', label: 'สื่อสุขศึกษา' },
+    { field: 'bp_monitor_status', label: 'เครื่องวัดความดันดิจิทัล' },
+    { field: 'dtx_status', label: 'เครื่องตรวจน้ำตาลปลายนิ้ว' },
+    { field: 'scale_status', label: 'เครื่องชั่งน้ำหนัก' },
+    { field: 'height_meter_status', label: 'เครื่องวัดส่วนสูง' },
+    { field: 'waist_tape_status', label: 'สายวัดรอบเอว' },
+    { field: 'pulse_oximeter_status', label: 'เครื่องวัดออกซิเจนปลายนิ้ว' },
+    { field: 'telemedicine_device_status', label: 'Tablet/Notebook สำหรับบันทึกข้อมูล' },
+    { field: 'id_card_reader_status', label: 'เครื่องอ่านบัตรประชาชน' },
+    { field: 'internet_status', label: 'Internet SIM หรือ Wi-Fi' },
   ];
 
   return (
@@ -210,6 +289,16 @@ export default function HealthStationModal({ station, onClose, onSave }) {
           <fieldset>
             <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">ข้อมูลสถานี</legend>
             <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">รหัสหน่วยบริการ</label>
+                  <input type="text" value={form.facility_code} onChange={(e) => set('facility_code', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น 09604" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">ประเภทหน่วยบริการ</label>
+                  <input type="text" value={form.service_unit_type} onChange={(e) => set('service_unit_type', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น รพ.สต." />
+                </div>
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">ชื่อสถานี <span className="text-red-500">*</span></label>
                 <input type="text" value={form.station_name} onChange={(e) => set('station_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น Health Station บ้านโต๊ะสลา" />
@@ -237,6 +326,10 @@ export default function HealthStationModal({ station, onClose, onSave }) {
                   </select>
                 </div>
               </div>
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" checked={form.is_pilot} onChange={(e) => set('is_pilot', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
+                <span className="text-sm text-slate-700 font-medium">หน่วยนำร่อง</span>
+              </label>
             </div>
           </fieldset>
 
@@ -248,14 +341,22 @@ export default function HealthStationModal({ station, onClose, onSave }) {
                 <input type="checkbox" checked={form.portable_equipment} onChange={(e) => set('portable_equipment', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
                 <span className="text-sm text-slate-700 font-medium">มีอุปกรณ์แบบพกพา</span>
               </label>
-              <div className="ml-1 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {equipmentItems.map(({ field, label }) => (
-                  <label key={field} className="flex items-center gap-2.5 cursor-pointer">
-                    <input type="checkbox" checked={form[field]} onChange={(e) => set(field, e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
-                    <span className="text-sm text-slate-600">{label}</span>
+                  <label key={field} className="block">
+                    <span className="block text-xs font-semibold text-slate-700 mb-1">{label}</span>
+                    <select value={form[field]} onChange={(e) => set(field, e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white">
+                      {statusOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
                   </label>
                 ))}
               </div>
+              <label className="flex items-center gap-2.5 cursor-pointer pt-1">
+                <input type="checkbox" checked={form.has_educational_materials} onChange={(e) => set('has_educational_materials', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
+                <span className="text-sm text-slate-700 font-medium">มีสื่อสุขศึกษา</span>
+              </label>
             </div>
           </fieldset>
 
@@ -311,6 +412,16 @@ export default function HealthStationModal({ station, onClose, onSave }) {
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Longitude</label>
                   <input type="number" step="any" value={form.lon} onChange={(e) => set('lon', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 font-mono" placeholder="100.xxxxxx" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">ผู้สำรวจ</label>
+                  <input type="text" value={form.surveyor} onChange={(e) => set('surveyor', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="ชื่อผู้สำรวจ" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">วันที่สำรวจ</label>
+                  <input type="text" value={form.surveyed_at} onChange={(e) => set('surveyed_at', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น 15/06/2569" />
                 </div>
               </div>
               <div className="h-56 rounded-xl overflow-hidden border border-slate-200">

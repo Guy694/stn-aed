@@ -1,6 +1,7 @@
 -- Health Station schema and seed data.
--- Source: ข้อมูลสถานี Health Station จังหวัดสตูล
--- Area: สำนักงานสาธารณสุขอำเภอเมืองสตูล
+-- Source: แบบสำรวจอุปกรณ์ Smart Health Station จังหวัดสตูล
+-- Generated from: https://docs.google.com/spreadsheets/d/e/2PACX-1vR7mKmujq3ExCd_1gPpcVGoMfKEzxNhR6EaKTgFkMAAs5iVXY0yR0Oxz4eXGVpzjA/pub?gid=542749231&single=true&output=csv
+-- Rows: 59
 
 SET NAMES utf8mb4;
 SET time_zone = '+07:00';
@@ -9,91 +10,128 @@ DROP TABLE IF EXISTS `health_stations`;
 
 CREATE TABLE `health_stations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `station_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ชื่อ Health Station / จุดบริการ',
+  `facility_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'รหัสหน่วยบริการ',
+  `station_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ชื่อ Health Station / หน่วยบริการ',
+  `service_unit_type` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ประเภทหน่วยบริการจากแบบสำรวจ',
   `district_name` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'อำเภอ',
   `tambon_name` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ตำบล',
   `target_area` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'พื้นที่เป้าหมาย/ชุมชน',
   `station_type` enum('community','rphst') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'community'
     COMMENT 'community=จุดบริการชุมชน, rphst=ใน รพ.สต.',
-  `portable_equipment` tinyint(1) NOT NULL DEFAULT 1
-    COMMENT '1=อุปกรณ์ขนไป-กลับ (ไม่ได้วางประจำ), 0=วางประจำ',
-  -- อุปกรณ์
-  `has_scale` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'เครื่องชั่งน้ำหนัก/ที่วัดส่วนสูง',
-  `has_bp_monitor` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'เครื่องวัดความดันโลหิต',
-  `has_dtx` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'เครื่องเจาะ DTX+Strip',
-  `has_waist_tape` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'สายวัดรอบเอว',
-  -- สื่อ
+  `is_pilot` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=หน่วยนำร่องจากแบบสำรวจ',
+  `portable_equipment` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=อุปกรณ์ขนไป-กลับ (ไม่ได้วางประจำ), 0=วางประจำ',
+  `bp_monitor_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'เครื่องวัดความดันดิจิทัล',
+  `has_bp_monitor` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=เครื่องวัดความดันดิจิทัลใช้งานได้',
+  `dtx_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'เครื่องตรวจน้ำตาลปลายนิ้ว',
+  `has_dtx` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=เครื่องตรวจน้ำตาลปลายนิ้วใช้งานได้',
+  `scale_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'เครื่องชั่งน้ำหนัก',
+  `has_scale` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=เครื่องชั่งน้ำหนักใช้งานได้',
+  `height_meter_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'เครื่องวัดส่วนสูง',
+  `has_height_meter` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=เครื่องวัดส่วนสูงใช้งานได้',
+  `waist_tape_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'สายวัดรอบเอว',
+  `has_waist_tape` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=สายวัดรอบเอวใช้งานได้',
+  `pulse_oximeter_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'เครื่องวัดออกซิเจนปลายนิ้ว',
+  `has_pulse_oximeter` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=เครื่องวัดออกซิเจนปลายนิ้วใช้งานได้',
+  `telemedicine_device_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'Tablet/Notebook สำหรับบันทึกข้อมูลหรือ Telemedicine',
+  `has_telemedicine_device` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=Tablet/Notebook ใช้งานได้',
+  `id_card_reader_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'เครื่องอ่านบัตรประชาชน',
+  `has_id_card_reader` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=เครื่องอ่านบัตรประชาชนใช้งานได้',
+  `internet_status` enum('unknown','working','broken','missing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown' COMMENT 'Internet SIM หรือ Wi-Fi',
+  `has_internet` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1=Internet SIM หรือ Wi-Fi ใช้งานได้',
   `has_educational_materials` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'มีโปสเตอร์/เอกสารให้ความรู้',
-  -- อสม.
   `has_aom_assigned` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'มี อสม.อยู่ประจำ',
   `aom_schedule` text COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ตารางการปฏิบัติงาน อสม. (หมุนเวียน)',
-  -- สถานะ
   `is_open` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'สถานะการเปิด Health Station',
   `open_hours` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'เวลา/วันให้บริการ',
-  -- พิกัด
   `lat` decimal(10,7) DEFAULT NULL,
   `lon` decimal(10,7) DEFAULT NULL,
+  `surveyor` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ผู้สำรวจ',
+  `surveyed_at` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'วันที่สำรวจตามชีต',
   `notes` text COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'หมายเหตุ',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_hs_facility_code` (`facility_code`),
   KEY `idx_hs_district` (`district_name`),
   KEY `idx_hs_tambon` (`tambon_name`),
   KEY `idx_hs_location` (`lat`, `lon`),
   KEY `idx_hs_status` (`is_open`),
-  KEY `idx_hs_type` (`station_type`)
+  KEY `idx_hs_type` (`station_type`),
+  KEY `idx_hs_pilot` (`is_pilot`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='ข้อมูล Health Station จุดบริการสุขภาพชุมชน';
 
--- ตัวอย่าง seed data (3-5 รายการ)
 INSERT INTO `health_stations` (
-  `station_name`, `district_name`, `tambon_name`, `target_area`, `station_type`,
-  `portable_equipment`, `has_scale`, `has_bp_monitor`, `has_dtx`, `has_waist_tape`,
+  `facility_code`, `station_name`, `service_unit_type`, `district_name`, `tambon_name`,
+  `target_area`, `station_type`, `is_pilot`, `portable_equipment`,
+  `bp_monitor_status`, `has_bp_monitor`,
+  `dtx_status`, `has_dtx`,
+  `scale_status`, `has_scale`,
+  `height_meter_status`, `has_height_meter`,
+  `waist_tape_status`, `has_waist_tape`,
+  `pulse_oximeter_status`, `has_pulse_oximeter`,
+  `telemedicine_device_status`, `has_telemedicine_device`,
+  `id_card_reader_status`, `has_id_card_reader`,
+  `internet_status`, `has_internet`,
   `has_educational_materials`, `has_aom_assigned`, `aom_schedule`,
-  `is_open`, `open_hours`, `lat`, `lon`, `notes`
+  `is_open`, `open_hours`, `lat`, `lon`, `surveyor`, `surveyed_at`, `notes`
 ) VALUES
-(
-  'Health Station วัดมำบัง', 'เมืองสตูล', 'พิมาน', 'ชุมชนวัดมำบัง',
-  'community', 1,
-  1, 1, 1, 1,
-  1, 0, 'อสม.หมุนเวียน ทุกวันพุธ 08:00-12:00',
-  1, 'ทุกวันพุธ 08:00-12:00',
-  6.6275, 100.0670,
-  'อุปกรณ์ขนไป-กลับ เจ้าหน้าที่และ อสม.รับผิดชอบร่วมกัน'
-),
-(
-  'Health Station ตลาดสตูล', 'เมืองสตูล', 'พิมาน', 'ชุมชนตลาดสตูล',
-  'community', 1,
-  1, 1, 0, 1,
-  1, 0, 'อสม.หมุนเวียน ทุกวันศุกร์ 08:00-12:00',
-  1, 'ทุกวันศุกร์ 08:00-12:00',
-  6.6199, 100.0708,
-  NULL
-),
-(
-  'Health Station รพ.สต.ฉลุง (ประจำ)', 'เมืองสตูล', 'ฉลุง', 'ผู้รับบริการ รพ.สต.ฉลุง',
-  'rphst', 0,
-  1, 1, 1, 1,
-  1, 1, 'อสม.หมุนเวียนตามตาราง ทุกวันอังคาร-พฤหัสบดี',
-  1, 'จันทร์-ศุกร์ 08:30-16:30',
-  6.5742, 100.0453,
-  'อุปกรณ์ครบครัน วางประจำ รพ.สต.'
-),
-(
-  'Health Station ชุมชนบ้านใหม่', 'เมืองสตูล', 'คลองขุด', 'ชุมชนบ้านใหม่',
-  'community', 1,
-  1, 1, 1, 0,
-  1, 0, 'อสม.หมุนเวียน ทุกวันจันทร์ 09:00-12:00',
-  1, 'ทุกวันจันทร์ 09:00-12:00',
-  6.6512, 100.0321,
-  'ยังไม่มีสายวัดรอบเอว ต้องการจัดหาเพิ่ม'
-),
-(
-  'Health Station รพ.สต.ตำมะลัง (ประจำ)', 'เมืองสตูล', 'ตำมะลัง', 'ผู้รับบริการ รพ.สต.ตำมะลัง',
-  'rphst', 0,
-  1, 1, 1, 1,
-  1, 1, 'อสม.หมุนเวียนทุกวันทำการ',
-  1, 'จันทร์-ศุกร์ 08:30-16:30',
-  6.5985, 99.9852,
-  'อุปกรณ์ครบ มีพื้นที่ให้บริการแยก'
-);
+('09604', 'รพ.สต.คลองขุด', 'รพ.สต.', 'เมืองสตูล', 'คลองขุด', 'รพ.สต.คลองขุด', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.673773, 100.112093, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09605', 'รพ.สต.ควนขัน', 'รพ.สต.', 'เมืองสตูล', 'ควนขัน', 'รพ.สต.ควนขัน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.62556, 100.044136, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09606', 'รพ.สต.บ้านควน', 'รพ.สต.', 'เมืองสตูล', 'บ้านควน', 'รพ.สต.บ้านควน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.69867, 100.064454, NULL, NULL, NULL),
+('09607', 'รพ.สต.บ้านควน ตำบลบ้านควน', 'รพ.สต.', 'เมืองสตูล', 'บ้านควน', 'รพ.สต.บ้านควน ตำบลบ้านควน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.702525, 100.066167, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09608', 'รพ.สต.บ้านฉลุง ตำบลฉลุง', 'รพ.สต.', 'เมืองสตูล', 'ฉลุง', 'รพ.สต.บ้านฉลุง ตำบลฉลุง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.739771, 100.041767, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09609', 'รพ.สต.บ้านทุ่ง ตำบลฉลุง', 'รพ.สต.', 'เมืองสตูล', 'ฉลุง', 'รพ.สต.บ้านทุ่ง ตำบลฉลุง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.730415, 100.065216, NULL, NULL, NULL),
+('09610', 'รพ.สต.บ้านตันหยงกลิง ตำบลเกาะสาหร่าย', 'รพ.สต.', 'เมืองสตูล', 'เกาะสาหร่าย', 'รพ.สต.บ้านตันหยงกลิง ตำบลเกาะสาหร่าย', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.708254, 99.864401, NULL, NULL, NULL),
+('09611', 'รพ.สต.เกาะสาหร่าย', 'รพ.สต.', 'เมืองสตูล', 'เกาะสาหร่าย', 'รพ.สต.เกาะสาหร่าย', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.670756, 99.862898, NULL, NULL, NULL),
+('09612', 'รพ.สต.เกาะหลีเป๊ะ', 'รพ.สต.', 'เมืองสตูล', 'เกาะสาหร่าย', 'รพ.สต.เกาะหลีเป๊ะ', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.494608, 99.307546, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09613', 'รพ.สต.ตันหยงโป', 'รพ.สต.', 'เมืองสตูล', 'ตันหยงโป', 'รพ.สต.ตันหยงโป', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.595043, 99.959177, NULL, NULL, NULL),
+('09614', 'รพ.สต.เจ๊ะบิลัง', 'รพ.สต.', 'เมืองสตูล', 'เจ๊ะบิลัง', 'รพ.สต.เจ๊ะบิลัง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.655063, 99.983961, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09615', 'รพ.สต.บ้านปาเต๊ะ ตำบลเจ๊ะบิลัง', 'รพ.สต.', 'เมืองสตูล', 'เจ๊ะบิลัง', 'รพ.สต.บ้านปาเต๊ะ ตำบลเจ๊ะบิลัง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.739658, 99.98169, NULL, NULL, NULL),
+('09616', 'รพ.สต.ตำมะลัง', 'รพ.สต.', 'เมืองสตูล', 'ตำมะลัง', 'รพ.สต.ตำมะลัง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.537996, 100.052995, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09617', 'รพ.สต.บ้านเกาะยาว ตำบลปูยู', 'รพ.สต.', 'เมืองสตูล', 'ปูยู', 'รพ.สต.บ้านเกาะยาว ตำบลปูยู', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.467061, 100.073379, NULL, NULL, NULL),
+('09618', 'รพ.สต.ปูยู', 'รพ.สต.', 'เมืองสตูล', 'ปูยู', 'รพ.สต.ปูยู', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.51399, 100.09938, NULL, NULL, NULL),
+('09619', 'รพ.สต.บ้านใหม่ ตำบลควนโพธิ์', 'รพ.สต.', 'เมืองสตูล', 'ควนโพธิ์', 'รพ.สต.บ้านใหม่ ตำบลควนโพธิ์', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.778163, 100.025347, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09620', 'รพ.สต.บ้านวังพะเนียด ตำบลเกตรี', 'รพ.สต.', 'เมืองสตูล', 'เกตรี', 'รพ.สต.บ้านวังพะเนียด ตำบลเกตรี', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.679914, 100.09788, NULL, NULL, NULL),
+('09621', 'รพ.สต.ควนโดน', 'รพ.สต.', 'ควนโดน', 'ควนโดน', 'รพ.สต.ควนโดน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.786933, 100.080886, NULL, NULL, NULL),
+('09622', 'รพ.สต.บ้านกุบังปะโหลด', 'รพ.สต.', 'ควนโดน', 'ควนโดน', 'รพ.สต.บ้านกุบังปะโหลด', 'rphst', 1, 0, 'working', 1, 'working', 1, 'working', 1, 'broken', 0, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 0, 0, NULL, 1, NULL, 6.74322, 100.100193, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09623', 'รพ.สต.ย่านซื่อ', 'รพ.สต.', 'ควนโดน', 'ย่านซื่อ', 'รพ.สต.ย่านซื่อ', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.757064, 100.069106, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09624', 'รพ.สต.บ้านวังประจัน ตำบลวังประจัน', 'รพ.สต.', 'ควนโดน', 'วังประจัน', 'รพ.สต.บ้านวังประจัน ตำบลวังประจัน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.757332, 100.14595, NULL, NULL, NULL),
+('09625', 'รพ.สต.ควนกาหลง', 'รพ.สต.', 'ควนกาหลง', 'ควนกาหลง', 'รพ.สต.ควนกาหลง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.841144, 100.071776, NULL, NULL, NULL),
+('09626', 'รพ.สต.บ้านควนบ่อทอง ตำบลทุ่งนุ้ย', 'รพ.สต.', 'ควนกาหลง', 'ทุ่งนุ้ย', 'รพ.สต.บ้านควนบ่อทอง ตำบลทุ่งนุ้ย', 'rphst', 1, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.845734, 100.102145, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09627', 'รพ.สต.ทุ่งนุ้ย', 'รพ.สต.', 'ควนกาหลง', 'ทุ่งนุ้ย', 'รพ.สต.ทุ่งนุ้ย', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.857056, 100.110714, NULL, NULL, NULL),
+('09628', 'รพ.สต.บ้านผัง 34 ตำบลอุใดเจริญ', 'รพ.สต.', 'ควนกาหลง', 'อุใดเจริญ', 'รพ.สต.บ้านผัง 34 ตำบลอุใดเจริญ', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.879708, 99.911084, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09629', 'รพ.สต.อุใดเจริญ อำเภอควนกาหลง', 'รพ.สต.', 'ควนกาหลง', NULL, 'รพ.สต.อุใดเจริญ อำเภอควนกาหลง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.894013, 99.940586, NULL, NULL, NULL),
+('09630', 'รพ.สต.แป-ระ', 'รพ.สต.', 'ท่าแพ', 'แป-ระ', 'รพ.สต.แป-ระ', 'rphst', 0, 0, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 0, 0, NULL, 1, NULL, 6.839275, 99.922096, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09631', 'รพ.สต.สาคร', 'รพ.สต.', 'ท่าแพ', 'สาคร', 'รพ.สต.สาคร', 'rphst', 0, 0, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 0, 0, NULL, 1, NULL, 6.740557, 99.897902, NULL, '11มิย.69', 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09632', 'รพ.สต.บ้านทางยาง ตำบลสาคร', 'รพ.สต.', 'ท่าแพ', 'สาคร', 'รพ.สต.บ้านทางยาง ตำบลสาคร', 'rphst', 0, 0, 'working', 1, 'working', 1, 'broken', 0, 'broken', 0, 'working', 1, 'broken', 0, 'missing', 0, 'missing', 0, 'missing', 0, 0, 0, NULL, 1, NULL, 6.827112, 99.875329, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09633', 'รพ.สต.บ้านแป-ระใต้', 'รพ.สต.', 'ท่าแพ', NULL, 'รพ.สต.บ้านแป-ระใต้', 'rphst', 0, 0, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'broken', 0, 'missing', 0, 'missing', 0, 'missing', 0, 0, 0, NULL, 1, NULL, 6.817987, 99.926008, NULL, NULL, NULL),
+('09634', 'รพ.สต.ละงู', 'รพ.สต.', 'ละงู', 'ละงู', 'รพ.สต.ละงู', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.830146, 99.789926, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09635', 'รพ.สต.บ้านห้วยไทร ตำบลละงู', 'รพ.สต.-สังกัดอบจ.', 'ละงู', 'ละงู', 'รพ.สต.บ้านห้วยไทร ตำบลละงู', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.950647, 99.792744, NULL, NULL, NULL),
+('09636', 'รพ.สต.บ้านในเมือง ตำบลละงู', 'รพ.สต.', 'ละงู', 'ละงู', 'รพ.สต.บ้านในเมือง ตำบลละงู', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.950647, 99.792744, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09637', 'รพ.สต.เขาขาว', 'รพ.สต.', 'ละงู', 'เขาขาว', 'รพ.สต.เขาขาว', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.913993, 99.823899, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09638', 'รพ.สต.บ้านบ่อเจ็ดลูก', 'รพ.สต.', 'ละงู', NULL, 'รพ.สต.บ้านบ่อเจ็ดลูก', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.877568, 99.700002, NULL, NULL, NULL),
+('09639', 'รพ.สต.ปากน้ำ', 'รพ.สต.', 'ละงู', 'ปากน้ำ', 'รพ.สต.ปากน้ำ', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.847012, 99.760808, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09640', 'รพ.สต.บ้านทุ่งไหม้ ตำบลน้ำผุด', 'รพ.สต.', 'ละงู', 'น้ำผุด', 'รพ.สต.บ้านทุ่งไหม้ ตำบลน้ำผุด', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.954817, 99.841027, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09641', 'รพ.สต.น้ำผุด', 'รพ.สต.', 'ละงู', 'น้ำผุด', 'รพ.สต.น้ำผุด', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.023325, 99.847394, NULL, NULL, NULL),
+('09642', 'รพ.สต.แหลมสน', 'รพ.สต.', 'ละงู', 'แหลมสน', 'รพ.สต.แหลมสน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.94791, 99.692131, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09643', 'รพ.สต.บ้านนาทอน ตำบลนาทอน', 'รพ.สต.', 'ทุ่งหว้า', 'นาทอน', 'รพ.สต.บ้านนาทอน ตำบลนาทอน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.068572, 99.751935, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09644', 'รพ.สต.บ้านวังตง ตำบลนาทอน', 'รพ.สต.', 'ทุ่งหว้า', 'นาทอน', 'รพ.สต.บ้านวังตง ตำบลนาทอน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.985857, 99.7518, NULL, NULL, NULL),
+('09645', 'รพ.สต.ขอนคลาน', 'รพ.สต.', 'ทุ่งหว้า', 'ขอนคลาน', 'รพ.สต.ขอนคลาน', 'rphst', 1, 0, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 0, 0, NULL, 1, NULL, 7.007281, 99.683968, 'ภิญญดา  แสงภักดี', '15/06/2569', 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09646', 'รพ.สต.ทุ่งบุหลัง', 'รพ.สต.-สังกัดอบจ.', 'ทุ่งหว้า', 'ทุ่งบุหลัง', 'รพ.สต.ทุ่งบุหลัง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.03468, 99.68653, NULL, NULL, NULL),
+('09647', 'รพ.สต.บ้านทุ่งดินลุ่ม ตำบลป่าแก่บ่อหิน', 'รพ.สต.', 'ทุ่งหว้า', 'ป่าแก่บ่อหิน', 'รพ.สต.บ้านทุ่งดินลุ่ม ตำบลป่าแก่บ่อหิน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.056881, 99.801982, NULL, NULL, NULL),
+('09648', 'รพ.สต.บ้านเขาแดง ตำบลป่าแก่บ่อหิน', 'รพ.สต.', 'ทุ่งหว้า', 'ป่าแก่บ่อหิน', 'รพ.สต.บ้านเขาแดง ตำบลป่าแก่บ่อหิน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.057724, 99.838397, NULL, NULL, NULL),
+('09649', 'รพ.สต.ปาล์มพัฒนา', 'รพ.สต.', 'มะนัง', 'ปาล์มพัฒนา', 'รพ.สต.ปาล์มพัฒนา', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.005844, 99.945185, NULL, NULL, NULL),
+('09650', 'รพ.สต.บ้านมะนัง ตำบลปาล์มพัฒนา', 'รพ.สต.', 'มะนัง', 'ปาล์มพัฒนา', 'รพ.สต.บ้านมะนัง ตำบลปาล์มพัฒนา', 'rphst', 1, 0, 'working', 1, 'working', 1, 'working', 1, 'missing', 0, 'working', 1, 'missing', 0, 'missing', 0, 'missing', 0, 'working', 1, 0, 0, NULL, 1, NULL, 7.062887, 99.914517, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09651', 'รพ.สต.บ้านผัง 50 ตำบลนิคมพัฒนา', 'รพ.สต.', 'มะนัง', 'นิคมพัฒนา', 'รพ.สต.บ้านผัง 50 ตำบลนิคมพัฒนา', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.94195, 99.885736, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('09652', 'สอน.เฉลิมพระเกียรติ ฯ', 'รพ.สต.-สังกัดอบจ.', NULL, NULL, 'สอน.เฉลิมพระเกียรติ ฯ', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.9744, 99.91755, NULL, NULL, NULL),
+('14096', 'รพ.สต.บ้านกะทูน-พิปูนล้นเกล้า', 'รพ.สต.', 'ควนกาหลง', NULL, 'รพ.สต.บ้านกะทูน-พิปูนล้นเกล้า', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.896269, 100.018926, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('14097', 'รพ.สต.บ้านเหนือคลอง ตำบลควนกาหลง', 'รพ.สต.', 'ควนกาหลง', 'ควนกาหลง', 'รพ.สต.บ้านเหนือคลอง ตำบลควนกาหลง', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.995425, 100.022697, NULL, NULL, NULL),
+('14098', 'รพ.สต.ท่าเรือ', 'รพ.สต.', 'ท่าแพ', 'ท่าเรือ', 'รพ.สต.ท่าเรือ', 'rphst', 0, 0, 'working', 1, 'working', 1, 'working', 1, 'missing', 0, 'working', 1, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 0, 0, NULL, 1, NULL, 6.824829, 99.93186, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('14715', 'รพ.สต.บ้านคีรีวง ตำบลทุ่งหว้า', 'รพ.สต.', 'ทุ่งหว้า', 'ทุ่งหว้า', 'รพ.สต.บ้านคีรีวง ตำบลทุ่งหว้า', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 7.092852, 99.809358, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('22015', 'รพ.สต.บ้านตันหยงละไน้ ตำบลแหลมสน', 'รพ.สต.', 'ละงู', 'แหลมสน', 'รพ.สต.บ้านตันหยงละไน้ ตำบลแหลมสน', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.98457, 99.68186, NULL, NULL, NULL),
+('24058', 'ศูนย์สุขภาพชุมชนตำบลท่าแพ', 'ศูนย์สุขภาพชุมชน', 'ท่าแพ', 'ท่าแพ', 'ศูนย์สุขภาพชุมชนตำบลท่าแพ', 'community', 1, 0, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'missing', 0, 'missing', 0, 'missing', 0, 'missing', 0, 0, 0, NULL, 1, NULL, 6.78817, 99.9701, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('24672', 'ศูนย์สุขภาพชุมชนศรีพิมาน', 'ศูนย์สุขภาพชุมชน', 'เมืองสตูล', 'พิมาน', 'ศูนย์สุขภาพชุมชนศรีพิมาน', 'community', 1, 0, 'working', 1, 'working', 1, 'working', 1, 'missing', 0, 'working', 1, 'working', 1, 'missing', 0, 'missing', 0, 'missing', 0, 0, 0, NULL, 1, NULL, 6.601774, 100.06204, NULL, NULL, NULL),
+('77654', 'รพ.สต.คลองขุด (สาขา)', 'รพ.สต.', 'เมืองสตูล', 'คลองขุด', 'รพ.สต.คลองขุด (สาขา)', 'rphst', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.64443, 100.07396, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('77707', 'ศูนย์สุขภาพชุมชนกำแพง', 'ศูนย์สุขภาพชุมชน', 'ละงู', 'กำแพง', 'ศูนย์สุขภาพชุมชนกำแพง', 'community', 0, 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 'unknown', 0, 0, 0, NULL, 1, NULL, 6.87658, 99.78339, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68'),
+('77708', 'ศูนย์สุขภาพชุมชนพิมาน', 'ศูนย์สุขภาพชุมชน', 'เมืองสตูล', 'พิมาน', 'ศูนย์สุขภาพชุมชนพิมาน', 'community', 0, 0, 'working', 1, 'working', 1, 'working', 1, 'missing', 0, 'working', 1, 'working', 1, 'working', 1, 'working', 1, 'missing', 0, 0, 0, NULL, 1, NULL, 6.601774, 100.06204, NULL, NULL, 'นส.ส่งมอบ สต 0033/0... 26มีค68');

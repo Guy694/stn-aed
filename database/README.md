@@ -7,6 +7,7 @@
 
 ```bash
 mysql -u <user> -p <database> < database/migrations/001_runtime_tables.sql
+mysql -u <user> -p <database> < database/migrations/004_health_station_survey_columns.sql
 ```
 
 ## Runtime Tables
