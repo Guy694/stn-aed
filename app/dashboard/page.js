@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { Suspense, useCallback, useEffect, useState, useMemo } from 'react';
 
 import { apiFetch } from '@/app/lib/client-api';
 import Link from 'next/link';
@@ -157,8 +157,19 @@ function ShortTick({ x, y, payload, maxLen = 8 }) {
   );
 }
 
+function DashboardLoading() {
+  return (
+    <div className="h-screen flex items-center justify-center bg-slate-50">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-12 h-12 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
+        <p className="text-slate-600 text-sm">กำลังโหลดข้อมูล Dashboard...</p>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main page ─────────────────────────────────────────────────
-export default function DashboardPage() {
+function DashboardContent() {
   const searchParams = useSearchParams();
   const [user, setUser] = useState(undefined);
   const [data, setData] = useState(null);
@@ -297,14 +308,7 @@ export default function DashboardPage() {
   }, [stats]);
 
   if (loading || user === undefined) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-600 text-sm">กำลังโหลดข้อมูล Dashboard...</p>
-        </div>
-      </div>
-    );
+    return <DashboardLoading />;
   }
 
   if (error) {
@@ -1063,5 +1067,13 @@ export default function DashboardPage() {
       </div>
       </div>
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<DashboardLoading />}>
+      <DashboardContent />
+    </Suspense>
   );
 }

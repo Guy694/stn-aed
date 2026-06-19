@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/app/lib/db';
-import { forbiddenResponse, unauthorizedResponse } from '@/app/lib/auth-guards';
 import { fillMissingDistricts } from '@/app/lib/dashboard-districts';
-import { getUserModulePermissions } from '@/app/lib/module-permissions';
-import { getSession } from '@/app/lib/session';
 
 const MODULE_ACCESS = {
   aed: 'manage_aed',
@@ -11,26 +8,9 @@ const MODULE_ACCESS = {
   'health-stations': 'manage_health_stations',
 };
 
-async function requireDashboardAccess(moduleKey) {
-  const session = await getSession();
-  if (!session) return { response: unauthorizedResponse() };
-  if (session.role === 'admin') return { session };
-
-  const permissions = await getUserModulePermissions(session.userId, session.role);
-  const modulePermissionKey = MODULE_ACCESS[moduleKey];
-  const enabled = modulePermissionKey
-    ? permissions.dashboard || permissions[modulePermissionKey]
-    : permissions.dashboard;
-
-  if (!enabled) return { response: forbiddenResponse() };
-  return { session };
-}
-
 export async function GET(request) {
   const requestedModule = request.nextUrl.searchParams.get('module');
   const moduleKey = Object.hasOwn(MODULE_ACCESS, requestedModule) ? requestedModule : null;
-  const { response } = await requireDashboardAccess(moduleKey);
-  if (response) return response;
 
   try {
     const [

@@ -1,10 +1,26 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
+function getRequestOrigin(request) {
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  const host = forwardedHost || request.headers.get('host');
+  if (host) return `${forwardedProto || 'https'}://${host}`;
+  return new URL(request.url).origin;
+}
+
+function lineRedirectUri(request) {
+  const configured = process.env.LINE_REDIRECT_URI?.trim();
+  if (configured && configured.toLowerCase() !== 'auto') return configured;
+
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+  return `${getRequestOrigin(request)}${basePath}/api/auth/line/callback`;
+}
+
 export async function GET(request) {
   const lineClientId = process.env.LINE_CLIENT_ID?.trim();
-  const lineRedirectUri = process.env.LINE_REDIRECT_URI?.trim();
-  if (!lineClientId || !lineRedirectUri) {
+  const redirectUri = lineRedirectUri(request);
+  if (!lineClientId || !redirectUri) {
     return NextResponse.redirect(new URL('/login?error=line_config', request.url));
   }
   const state = crypto.randomUUID();
@@ -12,7 +28,7 @@ export async function GET(request) {
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: lineClientId,
-    redirect_uri: lineRedirectUri,
+    redirect_uri: redirectUri,
     state,
     scope: 'profile openid',
   });
@@ -23,6 +39,13 @@ export async function GET(request) {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     maxAge: 60 * 10, // 10 minutes
+    path: '/',
+  });
+  cookieStore.set('line_oauth_redirect_uri', redirectUri, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 10,
     path: '/',
   });
 

@@ -363,6 +363,7 @@ export default function MapView({
   const [districtData, setDistrictData] = useState(null);
   const [tambonData, setTambonData] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
+  const [expandedDentalId, setExpandedDentalId] = useState(null);
   const [boundaryStatus, setBoundaryStatus] = useState({
     districts: showDistricts ? 'loading' : 'idle',
     tambons: showTambons ? 'loading' : 'idle',
@@ -618,7 +619,7 @@ export default function MapView({
             position={[parseFloat(f.lat), parseFloat(f.lon)]}
             icon={f.id === selectedId ? DENTAL_ICON_SELECTED : DENTAL_ICON}
           >
-            <Popup maxWidth={300} className="aed-popup">
+            <Popup maxWidth={340} className="aed-popup">
               <div className="min-w-[240px] p-1">
                 <div className="flex items-start gap-3 mb-3">
                   <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -639,6 +640,9 @@ export default function MapView({
                   {f.district_name && (
                     <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">อำเภอ</span><span className="font-medium text-slate-700">{f.district_name}</span></div>
                   )}
+                  {f.tambon_name && (
+                    <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">ตำบล</span><span className="font-medium text-slate-700">{f.tambon_name}</span></div>
+                  )}
                   {f.dental_services && (
                     <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">บริการ</span><span className="font-medium text-slate-700">{f.dental_services}</span></div>
                   )}
@@ -648,9 +652,6 @@ export default function MapView({
                   {f.service_days && (
                     <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">วันบริการ</span><span className="font-medium text-slate-700">{f.service_days}</span></div>
                   )}
-                  {f.rotating_dental_staff_names && (
-                    <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">ทันตบุคลากร</span><span className="font-medium text-slate-700">{f.rotating_dental_staff_names}</span></div>
-                  )}
                   {f.repair_unit_count > 0 && (
                     <div className="flex gap-2"><span className="text-amber-500 w-20 flex-shrink-0">รอซ่อม</span><span className="font-medium text-amber-700">{f.repair_unit_count} ยูนิต</span></div>
                   )}
@@ -658,6 +659,83 @@ export default function MapView({
                     <div className="flex gap-2"><span className="text-red-500 w-20 flex-shrink-0">ชำรุด</span><span className="font-medium text-red-700">{f.broken_unit_count} ยูนิต</span></div>
                   )}
                 </div>
+                {expandedDentalId === f.id && (
+                  <div className="mt-2 max-h-52 space-y-1.5 overflow-y-auto rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-xs text-slate-600">
+                    <div className="flex gap-2">
+                      <span className="w-24 flex-shrink-0 text-slate-500">ปีสำรวจ</span>
+                      <span className="font-medium text-slate-800">{f.survey_year || '2569'}</span>
+                    </div>
+                    {f.seq_no != null && (
+                      <div className="flex gap-2">
+                        <span className="w-24 flex-shrink-0 text-slate-500">ลำดับ</span>
+                        <span className="font-medium text-slate-800">{f.seq_no}</span>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2 border-y border-violet-100 py-2">
+                      <div>
+                        <p className="text-[11px] text-slate-500">พร้อมใช้</p>
+                        <p className="font-bold text-emerald-700">{f.ready_unit_count ?? 0} ยูนิต</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-500">ต้องซ่อม/ชำรุด</p>
+                        <p className="font-bold text-amber-700">{(f.repair_unit_count ?? 0) + (f.broken_unit_count ?? 0)} ยูนิต</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-500">อายุยูนิต</p>
+                        <p className="font-semibold text-slate-800">{f.unit_age_text || '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-500">ผู้รับบริการ</p>
+                        <p className="font-semibold text-slate-800">
+                          {f.avg_patients_per_day != null ? `${f.avg_patients_per_day}/วัน` : '-'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <span className="w-24 flex-shrink-0 text-slate-500">บุคลากรประจำ</span>
+                      <span className="font-medium text-slate-800">
+                        {f.fixed_dental_staff ? `${f.fixed_dental_staff_count || 0} คน${f.fixed_dental_staff_names ? `: ${f.fixed_dental_staff_names}` : ''}` : 'ไม่มี'}
+                      </span>
+                    </div>
+                    {f.rotating_dental_staff_schedule && (
+                      <div className="flex gap-2">
+                        <span className="w-24 flex-shrink-0 text-slate-500">ตารางหมุนเวียน</span>
+                        <span className="font-medium text-slate-800">{f.rotating_dental_staff_schedule}</span>
+                      </div>
+                    )}
+                    {f.rotating_dental_staff_names && (
+                      <div className="flex gap-2">
+                        <span className="w-24 flex-shrink-0 text-slate-500">ทันตบุคลากร</span>
+                        <span className="font-medium text-slate-800">{f.rotating_dental_staff_names}</span>
+                      </div>
+                    )}
+                    {f.avg_patients_per_month != null && (
+                      <div className="flex gap-2">
+                        <span className="w-24 flex-shrink-0 text-slate-500">เฉลี่ยต่อเดือน</span>
+                        <span className="font-medium text-slate-800">{f.avg_patients_per_month} คน</span>
+                      </div>
+                    )}
+                    {f.procurement_note && (
+                      <div className="flex gap-2 border-t border-violet-100 pt-2">
+                        <span className="w-24 flex-shrink-0 text-slate-500">หมายเหตุ</span>
+                        <span className="font-medium text-slate-800">{f.procurement_note}</span>
+                      </div>
+                    )}
+                    {f.lat != null && f.lon != null && (
+                      <div className="flex gap-2 border-t border-violet-100 pt-2">
+                        <span className="w-24 flex-shrink-0 text-slate-500">พิกัด</span>
+                        <span className="font-mono text-violet-700">{parseFloat(f.lat).toFixed(5)}, {parseFloat(f.lon).toFixed(5)}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setExpandedDentalId((current) => (current === f.id ? null : f.id))}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 transition-all hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                >
+                  {expandedDentalId === f.id ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด'}
+                </button>
                 {f.lat != null && (
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${parseFloat(f.lat)},${parseFloat(f.lon)}&travelmode=driving`}

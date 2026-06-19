@@ -10,6 +10,8 @@ export async function GET() {
     const rows = await query(`
       SELECT
         d.id,
+        d.survey_year,
+        d.source_note,
         d.seq_no,
         d.facility_name,
         d.district_name,

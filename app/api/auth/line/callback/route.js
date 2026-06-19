@@ -4,6 +4,22 @@ import { query } from '@/app/lib/db';
 import { createSession } from '@/app/lib/session';
 import { ensureRegistrationRequestTable } from '@/app/lib/registration-requests';
 
+function getRequestOrigin(request) {
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  const host = forwardedHost || request.headers.get('host');
+  if (host) return `${forwardedProto || 'https'}://${host}`;
+  return new URL(request.url).origin;
+}
+
+function lineRedirectUri(request) {
+  const configured = process.env.LINE_REDIRECT_URI?.trim();
+  if (configured && configured.toLowerCase() !== 'auto') return configured;
+
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+  return `${getRequestOrigin(request)}${basePath}/api/auth/line/callback`;
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
@@ -13,9 +29,10 @@ export async function GET(request) {
   const loginUrl = new URL('/login', request.url);
   const lineClientId = process.env.LINE_CLIENT_ID?.trim();
   const lineClientSecret = process.env.LINE_CLIENT_SECRET?.trim();
-  const lineRedirectUri = process.env.LINE_REDIRECT_URI?.trim();
+  const cookieStore = await cookies();
+  const redirectUri = cookieStore.get('line_oauth_redirect_uri')?.value || lineRedirectUri(request);
 
-  if (!lineClientId || !lineClientSecret || !lineRedirectUri) {
+  if (!lineClientId || !lineClientSecret || !redirectUri) {
     loginUrl.searchParams.set('error', 'line_config');
     return NextResponse.redirect(loginUrl);
   }
@@ -31,9 +48,9 @@ export async function GET(request) {
   }
 
   // Verify CSRF state
-  const cookieStore = await cookies();
   const storedState = cookieStore.get('line_oauth_state')?.value;
   cookieStore.delete('line_oauth_state');
+  cookieStore.delete('line_oauth_redirect_uri');
 
   if (!storedState || storedState !== state) {
     loginUrl.searchParams.set('error', 'state_mismatch');
@@ -48,18 +65,24 @@ export async function GET(request) {
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code,
-        redirect_uri: lineRedirectUri,
+        redirect_uri: redirectUri,
         client_id: lineClientId,
         client_secret: lineClientSecret,
       }),
     });
 
     if (!tokenRes.ok) {
+      const detail = await tokenRes.text().catch(() => '');
+      console.error('LINE token exchange failed:', tokenRes.status, detail);
       loginUrl.searchParams.set('error', 'token_exchange');
       return NextResponse.redirect(loginUrl);
     }
 
     const { access_token } = await tokenRes.json();
+    if (!access_token) {
+      loginUrl.searchParams.set('error', 'token_exchange');
+      return NextResponse.redirect(loginUrl);
+    }
 
     // Get LINE profile
     const profileRes = await fetch('https://api.line.me/v2/profile', {
@@ -67,11 +90,17 @@ export async function GET(request) {
     });
 
     if (!profileRes.ok) {
+      const detail = await profileRes.text().catch(() => '');
+      console.error('LINE profile fetch failed:', profileRes.status, detail);
       loginUrl.searchParams.set('error', 'profile_fetch');
       return NextResponse.redirect(loginUrl);
     }
 
     const { userId: lineUserId, displayName, pictureUrl } = await profileRes.json();
+    if (!lineUserId) {
+      loginUrl.searchParams.set('error', 'profile_fetch');
+      return NextResponse.redirect(loginUrl);
+    }
 
     const existingUsers = await query(
       'SELECT id, username, full_name, role FROM users WHERE line_user_id = ? LIMIT 1',
