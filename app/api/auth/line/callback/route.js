@@ -8,8 +8,9 @@ function getRequestOrigin(request) {
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto');
   const host = forwardedHost || request.headers.get('host');
-  if (host) return `${forwardedProto || 'https'}://${host}`;
-  return new URL(request.url).origin;
+  const requestUrl = new URL(request.url);
+  if (host) return `${forwardedProto || requestUrl.protocol.replace(':', '')}://${host}`;
+  return requestUrl.origin;
 }
 
 function lineRedirectUri(request) {
@@ -20,13 +21,18 @@ function lineRedirectUri(request) {
   return `${getRequestOrigin(request)}${basePath}/api/auth/line/callback`;
 }
 
+function appUrl(request, path) {
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+  return new URL(`${basePath}${path}`, request.url);
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const state = searchParams.get('state');
   const errorParam = searchParams.get('error');
 
-  const loginUrl = new URL('/login', request.url);
+  const loginUrl = appUrl(request, '/login');
   const lineClientId = process.env.LINE_CLIENT_ID?.trim();
   const lineClientSecret = process.env.LINE_CLIENT_SECRET?.trim();
   const cookieStore = await cookies();
@@ -135,7 +141,7 @@ export async function GET(request) {
         },
       );
 
-      const registerUrl = new URL('/register', request.url);
+      const registerUrl = appUrl(request, '/register');
       registerUrl.searchParams.set('source', 'line');
       if (pending.length > 0) {
         registerUrl.searchParams.set('status', 'pending');
@@ -161,9 +167,7 @@ export async function GET(request) {
 
     cookieStore.delete('line_register_draft');
 
-    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-    const dest = `${basePath}${user.role === 'admin' ? '/admin/' : '/staff'}`;
-    return NextResponse.redirect(new URL(dest, request.url));
+    return NextResponse.redirect(appUrl(request, user.role === 'admin' ? '/admin/' : '/staff'));
   } catch (err) {
     console.error('LINE callback error:', err);
     loginUrl.searchParams.set('error', 'server_error');

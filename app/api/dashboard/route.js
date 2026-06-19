@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/app/lib/db';
 import { fillMissingDistricts } from '@/app/lib/dashboard-districts';
+import { getSession } from '@/app/lib/session';
+import { isModuleEnabledForUser } from '@/app/lib/module-permissions';
 
 const MODULE_ACCESS = {
   aed: 'manage_aed',
@@ -11,6 +13,24 @@ const MODULE_ACCESS = {
 export async function GET(request) {
   const requestedModule = request.nextUrl.searchParams.get('module');
   const moduleKey = Object.hasOwn(MODULE_ACCESS, requestedModule) ? requestedModule : null;
+  const session = await getSession();
+
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (session.role !== 'admin') {
+    const [canOpenFullDashboard, canOpenModuleDashboard] = await Promise.all([
+      isModuleEnabledForUser(session.userId, session.role, 'dashboard'),
+      moduleKey
+        ? isModuleEnabledForUser(session.userId, session.role, MODULE_ACCESS[moduleKey])
+        : Promise.resolve(false),
+    ]);
+
+    if (!canOpenFullDashboard && !canOpenModuleDashboard) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+  }
 
   try {
     const [

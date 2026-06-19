@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 
 import { query } from '@/app/lib/db';
 import { requireAdmin } from '@/app/lib/auth-guards';
 import { writeAuditLog } from '@/app/lib/audit-log';
+
+const TEMP_PASSWORD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+
+function generateTemporaryPassword(length = 14) {
+  const bytes = randomBytes(length);
+  return Array.from(bytes, (byte) => TEMP_PASSWORD_CHARS[byte % TEMP_PASSWORD_CHARS.length]).join('');
+}
 
 export async function PUT(request, { params }) {
   const { session, response } = await requireAdmin();
@@ -95,9 +103,10 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: 'action ไม่ถูกต้อง' }, { status: 400 });
     }
 
-    const newPassword = String(body?.new_password || '').trim();
-    if (!newPassword || newPassword.length < 6) {
-      return NextResponse.json({ error: 'รหัสผ่านใหม่ต้องอย่างน้อย 6 ตัวอักษร' }, { status: 400 });
+    const providedPassword = String(body?.new_password || '').trim();
+    const newPassword = providedPassword || generateTemporaryPassword();
+    if (newPassword.length < 10) {
+      return NextResponse.json({ error: 'รหัสผ่านใหม่ต้องอย่างน้อย 10 ตัวอักษร' }, { status: 400 });
     }
 
     const users = await query('SELECT id, username FROM users WHERE id = ? LIMIT 1', [id]);
@@ -115,10 +124,13 @@ export async function PATCH(request, { params }) {
       entityType: 'user',
       entityId: id,
       summary: `รีเซ็ตรหัสผ่านผู้ใช้งาน ${users[0].username}`,
-      metadata: { reset_password: true },
+      metadata: { reset_password: true, generated_password: !providedPassword },
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      temporaryPassword: providedPassword ? null : newPassword,
+    });
   } catch (error) {
     console.error('Reset password error:', error);
     return NextResponse.json({ error: 'เกิดข้อผิดพลาดในระบบ' }, { status: 500 });

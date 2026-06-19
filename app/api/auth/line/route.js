@@ -5,8 +5,9 @@ function getRequestOrigin(request) {
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto');
   const host = forwardedHost || request.headers.get('host');
-  if (host) return `${forwardedProto || 'https'}://${host}`;
-  return new URL(request.url).origin;
+  const requestUrl = new URL(request.url);
+  if (host) return `${forwardedProto || requestUrl.protocol.replace(':', '')}://${host}`;
+  return requestUrl.origin;
 }
 
 function lineRedirectUri(request) {
@@ -17,11 +18,16 @@ function lineRedirectUri(request) {
   return `${getRequestOrigin(request)}${basePath}/api/auth/line/callback`;
 }
 
+function appUrl(request, path) {
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+  return new URL(`${basePath}${path}`, request.url);
+}
+
 export async function GET(request) {
   const lineClientId = process.env.LINE_CLIENT_ID?.trim();
   const redirectUri = lineRedirectUri(request);
   if (!lineClientId || !redirectUri) {
-    return NextResponse.redirect(new URL('/login?error=line_config', request.url));
+    return NextResponse.redirect(appUrl(request, '/login?error=line_config'));
   }
   const state = crypto.randomUUID();
 

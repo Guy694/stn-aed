@@ -171,11 +171,11 @@ export default function AdminUsersPage() {
       const res = await apiFetch(`/api/admin/users/${user.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'reset_password', new_password: '123456' }),
+        body: JSON.stringify({ action: 'reset_password' }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'รีเซ็ตรหัสผ่านไม่สำเร็จ');
-      setNotice(`รีเซ็ตรหัสผ่าน ${user.username} สำเร็จ (รหัสใหม่: 123456)`);
+      setNotice(`รีเซ็ตรหัสผ่าน ${user.username} สำเร็จ (รหัสชั่วคราว: ${data.temporaryPassword})`);
     } catch (e) {
       setError(e.message || 'เกิดข้อผิดพลาด');
     }

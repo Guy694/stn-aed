@@ -58,6 +58,7 @@ SMTP_FROM_NAME=ระบบข้อมูลสุขภาพ สตูล
 npm install
 npm run lint
 npm run build
+npm run migrate
 npm run dev
 ```
 
@@ -68,10 +69,35 @@ npm run dev
 รัน schema/seed หลักตามข้อมูลที่ต้องการ จากนั้นรัน migration runtime:
 
 ```bash
+npm run migrate
+```
+
+หรือรันทีละไฟล์:
+
+```bash
 mysql -u <user> -p <database> < database/migrations/001_runtime_tables.sql
 mysql -u <user> -p <database> < database/migrations/002_registration_email_positions.sql
 mysql -u <user> -p <database> < database/migrations/003_security_event_logs.sql
+mysql -u <user> -p <database> < database/migrations/004_health_station_survey_columns.sql
 ```
+
+ถ้า MySQL รันใน Docker:
+
+```bash
+DB_MIGRATION_RUNNER=docker \
+DB_DOCKER_CONTAINER=<mysql-container-name> \
+npm run migrate
+```
+
+ถ้าใช้ Docker Compose:
+
+```bash
+DB_MIGRATION_RUNNER=compose \
+DB_DOCKER_SERVICE=<mysql-service-name> \
+npm run migrate
+```
+
+ค่า `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT` ยังอ่านจาก env เดิม ส่วนภายใน container จะใช้ `DB_DOCKER_HOST=127.0.0.1` และ `DB_DOCKER_PORT=3306` เป็นค่าเริ่มต้น
 
 ไฟล์ runtime migration สร้างตาราง:
 
@@ -81,6 +107,7 @@ mysql -u <user> -p <database> < database/migrations/003_security_event_logs.sql
 - `security_event_logs`
 - `staff_positions`
 - เพิ่ม `email` ในคำขอลงทะเบียนและผู้ใช้งานสำหรับแจ้งผลอนุมัติ
+- เพิ่ม field สำรวจและสถานะอุปกรณ์ของ `health_stations`
 
 หลีกเลี่ยงการรัน seed SQL แบบไม่ตรวจสอบใน production โดยเฉพาะไฟล์ที่มี `DROP TABLE`
 

@@ -3,7 +3,7 @@ import { Suspense, useCallback, useEffect, useState, useMemo } from 'react';
 
 import { apiFetch } from '@/app/lib/client-api';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import AdminSidebar from '@/app/components/AdminSidebar';
 import AdminNavbar from '@/app/components/AdminNavbar';
 import StaffModuleSidebar from '@/app/components/StaffModuleSidebar';
@@ -170,6 +170,7 @@ function DashboardLoading() {
 
 // ─── Main page ─────────────────────────────────────────────────
 function DashboardContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [user, setUser] = useState(undefined);
   const [data, setData] = useState(null);
@@ -200,14 +201,40 @@ function DashboardContent() {
   }, [dashboardModule]);
 
   useEffect(() => {
-    queueMicrotask(() => {
-      apiFetch(`/api/auth/me`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then(setUser)
-        .catch(() => setUser(null));
-      load();
-    });
-  }, [load]);
+    let ignore = false;
+
+    async function init() {
+      setLoading(true);
+      try {
+        const sessionRes = await apiFetch(`/api/auth/me`);
+        if (!sessionRes.ok) {
+          if (!ignore) {
+            setUser(null);
+            router.replace('/login');
+          }
+          return;
+        }
+
+        const sessionUser = await sessionRes.json();
+        if (ignore) return;
+        setUser(sessionUser);
+        await load();
+      } catch {
+        if (!ignore) {
+          setUser(null);
+          router.replace('/login');
+        }
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+
+    init();
+
+    return () => {
+      ignore = true;
+    };
+  }, [load, router]);
 
   // ── Derived: districts list ──
   const allDistricts = useMemo(() => {
