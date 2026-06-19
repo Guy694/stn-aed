@@ -60,6 +60,7 @@ const makeDentalIcon = (size = 36, selected = false) => L.divIcon({
 });
 const DENTAL_ICON = makeDentalIcon(36);
 const DENTAL_ICON_SELECTED = makeDentalIcon(46, true);
+const NAVIGATION_BUTTON_CLASS = 'mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500';
 
 // ── Health Station icon (heart-pulse – SVG divIcon) ──
 const makeHealthStationIcon = (size = 36, selected = false, isOpen = true) => L.divIcon({
@@ -518,7 +519,7 @@ export default function MapView({
                   href={`https://www.google.com/maps/dir/?api=1&destination=${parseFloat(f.lat)},${parseFloat(f.lon)}&travelmode=driving`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white mt-3 flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-xs font-semibold hover:from-emerald-400 hover:to-teal-500 transition-all shadow-sm"
+                  className={NAVIGATION_BUTTON_CLASS}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="3 11 22 2 13 21 11 13 3 11"/>
@@ -588,7 +589,7 @@ export default function MapView({
                   href={`https://www.google.com/maps/dir/?api=1&destination=${parseFloat(f.lat)},${parseFloat(f.lon)}&travelmode=driving`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white mt-3 flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 text-xs font-semibold hover:from-red-400 hover:to-rose-500 transition-all shadow-sm"
+                  className={NAVIGATION_BUTTON_CLASS}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="3 11 22 2 13 21 11 13 3 11"/>
@@ -741,7 +742,7 @@ export default function MapView({
                     href={`https://www.google.com/maps/dir/?api=1&destination=${parseFloat(f.lat)},${parseFloat(f.lon)}&travelmode=driving`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-white mt-3 flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-violet-600 text-xs font-semibold hover:bg-violet-700 transition-all shadow-sm"
+                    className={NAVIGATION_BUTTON_CLASS}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
                     นำทาง
@@ -820,7 +821,7 @@ export default function MapView({
                     href={`https://www.google.com/maps/dir/?api=1&destination=${parseFloat(f.lat)},${parseFloat(f.lon)}&travelmode=driving`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-white mt-3 flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-gradient-to-r from-sky-400 to-sky-600 text-xs font-semibold hover:from-sky-300 hover:to-sky-500 transition-all shadow-sm"
+                    className={NAVIGATION_BUTTON_CLASS}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
                     นำทาง
