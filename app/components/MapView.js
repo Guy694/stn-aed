@@ -377,7 +377,6 @@ export default function MapView({
   healthStations = [],
   pickCoords = false,
   onPickCoords = null,
-  onReportAED = null,
   selectedId = null,
   tileKey = 'street',
   showDistricts = true,
@@ -594,18 +593,6 @@ export default function MapView({
                       <span className="font-medium text-slate-700">{f.tambon_name}</span>
                     </div>
                   )}
-                  {f.manager_name && (
-                    <div className="flex gap-2">
-                      <span className="text-slate-400 w-12 flex-shrink-0">ดูแลโดย</span>
-                      <span className="font-medium text-slate-700">{f.manager_name}</span>
-                    </div>
-                  )}
-                  <div className="flex gap-2 pt-1 border-t border-slate-200 mt-1">
-                    <span className="text-slate-400 w-12 flex-shrink-0">พิกัด</span>
-                    <span className="font-mono text-sky-600 text-xs">
-                      {parseFloat(f.lat).toFixed(5)}, {parseFloat(f.lon).toFixed(5)}
-                    </span>
-                  </div>
                 </div>
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${parseFloat(f.lat)},${parseFloat(f.lon)}&travelmode=driving`}
@@ -618,18 +605,6 @@ export default function MapView({
                   </svg>
                   นำทาง
                 </a>
-                {onReportAED && (
-                  <button
-                    type="button"
-                    onClick={() => onReportAED(f)}
-                    className="mt-2 flex items-center justify-center gap-2 w-full py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition-all"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    แจ้งปัญหา / ของเสียหาย
-                  </button>
-                )}
               </div>
             </Popup>
           </Marker>
@@ -675,12 +650,6 @@ export default function MapView({
                   {f.service_days && (
                     <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">วันบริการ</span><span className="font-medium text-slate-700">{f.service_days}</span></div>
                   )}
-                  {f.repair_unit_count > 0 && (
-                    <div className="flex gap-2"><span className="text-amber-500 w-20 flex-shrink-0">รอซ่อม</span><span className="font-medium text-amber-700">{f.repair_unit_count} ยูนิต</span></div>
-                  )}
-                  {f.broken_unit_count > 0 && (
-                    <div className="flex gap-2"><span className="text-red-500 w-20 flex-shrink-0">ชำรุด</span><span className="font-medium text-red-700">{f.broken_unit_count} ยูนิต</span></div>
-                  )}
                 </div>
                 {expandedDentalId === f.id && (
                   <div className="mt-2 max-h-52 space-y-1.5 overflow-y-auto rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-xs text-slate-600">
@@ -698,10 +667,6 @@ export default function MapView({
                       <div>
                         <p className="text-[11px] text-slate-500">พร้อมใช้</p>
                         <p className="font-bold text-emerald-700">{f.ready_unit_count ?? 0} ยูนิต</p>
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-slate-500">ต้องซ่อม/ชำรุด</p>
-                        <p className="font-bold text-amber-700">{(f.repair_unit_count ?? 0) + (f.broken_unit_count ?? 0)} ยูนิต</p>
                       </div>
                       <div>
                         <p className="text-[11px] text-slate-500">อายุยูนิต</p>
@@ -742,12 +707,6 @@ export default function MapView({
                       <div className="flex gap-2 border-t border-violet-100 pt-2">
                         <span className="w-24 flex-shrink-0 text-slate-500">หมายเหตุ</span>
                         <span className="font-medium text-slate-800">{f.procurement_note}</span>
-                      </div>
-                    )}
-                    {f.lat != null && f.lon != null && (
-                      <div className="flex gap-2 border-t border-violet-100 pt-2">
-                        <span className="w-24 flex-shrink-0 text-slate-500">พิกัด</span>
-                        <span className="font-mono text-violet-700">{parseFloat(f.lat).toFixed(5)}, {parseFloat(f.lon).toFixed(5)}</span>
                       </div>
                     )}
                   </div>
@@ -807,9 +766,6 @@ export default function MapView({
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs text-slate-600 bg-slate-50 rounded-xl p-3">
-                  {f.facility_code && (
-                    <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">รหัส</span><span className="font-mono font-medium text-slate-700">{f.facility_code}</span></div>
-                  )}
                   {f.target_area && (
                     <div className="flex gap-2"><span className="text-slate-400 w-20 flex-shrink-0">พื้นที่</span><span className="font-medium text-slate-700">{f.target_area}</span></div>
                   )}
