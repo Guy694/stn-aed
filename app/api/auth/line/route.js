@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 
+import { getLoginMethodSettings } from '@/app/lib/app-settings';
+
 function getRequestOrigin(request) {
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto');
@@ -24,6 +26,11 @@ function appUrl(request, path) {
 }
 
 export async function GET(request) {
+  const settings = await getLoginMethodSettings();
+  if (!settings.lineEnabled) {
+    return NextResponse.redirect(appUrl(request, '/login?error=line_disabled'));
+  }
+
   const lineClientId = process.env.LINE_CLIENT_ID?.trim();
   const redirectUri = lineRedirectUri(request);
   if (!lineClientId || !redirectUri) {

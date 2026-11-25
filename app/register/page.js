@@ -55,6 +55,7 @@ export default function RegisterPage() {
     note: '',
     source: 'form',
     line_user_id: '',
+    thaid_pid: '',
   });
 
   const params = useMemo(() => {
@@ -62,7 +63,7 @@ export default function RegisterPage() {
     return new URLSearchParams(window.location.search);
   }, []);
 
-  const source = params.get('source') === 'line' ? 'line' : 'form';
+  const source = params.get('source') === 'line' ? 'line' : params.get('source') === 'thaid' ? 'thaid' : 'form';
   const pendingFlag = params.get('status') === 'pending';
 
   const facilityOptions = useMemo(() => {
@@ -167,27 +168,28 @@ export default function RegisterPage() {
 
     const loadDraft = async () => {
       setLoadingDraft(true);
-      if (source !== 'line') {
-        setForm((prev) => ({ ...prev, source: 'form' }));
+      if (source === 'form') {
+        setForm((prev) => ({ ...prev, source: 'form', line_user_id: '', thaid_pid: '' }));
         setLoadingDraft(false);
         return;
       }
 
       try {
-        const res = await apiFetch(`/api/auth/line/register-draft`);
-        const data = await readJsonResponse(res, 'ไม่สามารถโหลดข้อมูล LINE ได้');
+        const res = await apiFetch(`/api/auth/${source}/register-draft`);
+        const data = await readJsonResponse(res, `ไม่สามารถโหลดข้อมูล ${source === 'line' ? 'LINE' : 'ThaiD'} ได้`);
         if (!res.ok || ignore) return;
 
-        const lineDraft = data?.draft || null;
-        setDraft(lineDraft);
+        const authDraft = data?.draft || null;
+        setDraft(authDraft);
         setForm((prev) => ({
           ...prev,
-          source: 'line',
-          full_name: lineDraft?.full_name || prev.full_name,
-          line_user_id: lineDraft?.line_user_id || '',
+          source,
+          full_name: authDraft?.full_name || prev.full_name,
+          line_user_id: source === 'line' ? authDraft?.line_user_id || '' : '',
+          thaid_pid: source === 'thaid' ? authDraft?.thaid_pid || '' : '',
         }));
       } catch {
-        if (!ignore) setError('ไม่สามารถโหลดข้อมูล LINE ได้ กรุณาลองใหม่');
+        if (!ignore) setError(`ไม่สามารถโหลดข้อมูล ${source === 'line' ? 'LINE' : 'ThaiD'} ได้ กรุณาลองใหม่`);
       } finally {
         if (!ignore) setLoadingDraft(false);
       }
@@ -364,7 +366,7 @@ export default function RegisterPage() {
               <UserPlus2 className="w-5 h-5" />
             </div>
             <div>
-                <h1 className="text-xl font-black leading-tight md:text-2xl">ลงทะเบียนเจ้าหน้าที่</h1>
+                <h1 className="text-xl font-bold leading-tight md:text-2xl">ลงทะเบียนเจ้าหน้าที่</h1>
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-300">
                   ส่งคำขอให้แอดมินตรวจสอบสิทธิ์ เมื่ออนุมัติแล้วระบบจะแจ้งผลไปยังอีเมลที่กรอก
                 </p>
@@ -380,10 +382,17 @@ export default function RegisterPage() {
             </div>
           )}
 
+          {source === 'thaid' && (
+            <div className="mb-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+              <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
+              <span>เข้าสู่ระบบด้วย ThaiD ครั้งแรก กรุณากรอกข้อมูลลงทะเบียนก่อนใช้งานระบบ</span>
+            </div>
+          )}
+
           {pendingFlag && (
             <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>บัญชี LINE นี้มีคำขอรออนุมัติอยู่แล้ว หากต้องการแก้ไขข้อมูลสามารถส่งฟอร์มใหม่ได้</span>
+              <span>บัญชีนี้มีคำขอรออนุมัติอยู่แล้ว หากต้องการแก้ไขข้อมูลสามารถส่งฟอร์มใหม่ได้</span>
             </div>
           )}
 
@@ -580,6 +589,7 @@ export default function RegisterPage() {
 
             <input type="hidden" name="source" value={form.source} />
             <input type="hidden" name="line_user_id" value={form.line_user_id} />
+            <input type="hidden" name="thaid_pid" value={form.thaid_pid} />
             <input type="hidden" name="facility_name" value={form.facility_name} />
 
             <button
@@ -593,6 +603,7 @@ export default function RegisterPage() {
                 || Boolean(facilityError)
                 || Boolean(positionError)
                 || (source === 'line' && !draft?.line_user_id)
+                || (source === 'thaid' && !draft?.thaid_pid)
               }
               className="md:col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -627,6 +638,8 @@ export default function RegisterPage() {
               {successDialog.message}
               {successDialog.source === 'line'
                 ? ' บัญชี LINE นี้จะเข้าใช้งานได้หลังแอดมินอนุมัติ'
+                : successDialog.source === 'thaid'
+                  ? ' บัญชี ThaiD นี้จะเข้าใช้งานได้หลังแอดมินอนุมัติ'
                 : ' คุณสามารถกลับไปหน้าเข้าสู่ระบบได้หลังได้รับการอนุมัติ'}
               {' '}ระบบจะกลับไปหน้าแรกอัตโนมัติ
             </p>

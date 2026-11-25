@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -13,14 +14,13 @@ import {
   MapPin,
   Menu,
   RadioTower,
-  Shield,
   Stethoscope,
   UserCircle2,
   X,
   Zap,
 } from 'lucide-react';
 
-import { apiFetch } from '@/app/lib/client-api';
+import { apiFetch, publicPath } from '@/app/lib/client-api';
 import { ADMIN_MANAGE_MODULES, STAFF_MODULES } from '@/app/lib/modules';
 
 const allModules = [...STAFF_MODULES, ...ADMIN_MANAGE_MODULES];
@@ -130,11 +130,17 @@ export default function StaffModuleSidebar({ moduleConfig = null, permissions = 
   const sidebarContent = (
     <>
       <div className="flex shrink-0 items-center gap-2.5 border-b border-slate-800 px-4 py-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600">
-          <Shield className="h-4 w-4 text-white" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1">
+          <Image
+            src={publicPath('/img/logo.png')}
+            alt="โลโก้ระบบข้อมูลสุขภาพ จังหวัดสตูล"
+            width={32}
+            height={32}
+            className="h-8 w-8 object-contain"
+          />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold leading-tight text-white">พื้นที่ทำงานเจ้าหน้าที่</p>
+          <p className="truncate text-xs font-bold leading-tight text-white">ระบบข้อมูลสุขภาพ จังหวัดสตูล</p>
           <p className="truncate text-[10px] leading-tight text-slate-400">ระบบข้อมูลสุขภาพ จังหวัดสตูล</p>
         </div>
         <button

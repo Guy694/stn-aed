@@ -1,18 +1,25 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { User, Lock, Eye, EyeOff, LogIn, ArrowLeft, Shield } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, LogIn, ArrowLeft, Shield, IdCard } from 'lucide-react';
 
 import { apiFetch, apiUrl, publicPath } from '@/app/lib/client-api';
 
-const LINE_ERROR_MSG = {
+const AUTH_ERROR_MSG = {
   line_denied:     'คุณยกเลิกการเข้าสู่ระบบด้วย LINE',
+  thaid_denied:    'คุณยกเลิกการเข้าสู่ระบบด้วย ThaiD',
   state_mismatch:  'การยืนยันตัวตนล้มเหลว กรุณาลองใหม่',
   token_exchange:  'ไม่สามารถเชื่อมต่อ LINE ได้ กรุณาลองใหม่',
+  thaid_token_exchange: 'ไม่สามารถเชื่อมต่อ ThaiD ได้ กรุณาลองใหม่',
   profile_fetch:   'ไม่สามารถดึงข้อมูล LINE ได้ กรุณาลองใหม่',
+  thaid_profile_fetch: 'ไม่สามารถดึงข้อมูล ThaiD ได้ กรุณาลองใหม่',
   line_config:     'ระบบ LINE Login ยังไม่ถูกตั้งค่า กรุณาติดต่อผู้ดูแลระบบ',
+  thaid_config:    'ระบบ ThaiD Login ยังไม่ถูกตั้งค่า กรุณาติดต่อผู้ดูแลระบบ',
+  line_disabled:   'ผู้ดูแลระบบปิดการเข้าสู่ระบบด้วย LINE ชั่วคราว',
+  thaid_disabled:  'ผู้ดูแลระบบปิดการเข้าสู่ระบบด้วย ThaiD ชั่วคราว',
+  thaid_name_conflict: 'พบชื่อ-นามสกุลซ้ำในระบบ กรุณาติดต่อผู้ดูแลระบบเพื่อผูก ThaiD',
   pending_approval: 'บัญชีของคุณอยู่ระหว่างรอแอดมินอนุมัติ',
   server_error:    'เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่',
   invalid_request: 'คำขอไม่ถูกต้อง กรุณาลองใหม่',
@@ -27,13 +34,38 @@ function LoginForm() {
   const [form, setForm] = useState({ username: '', password: '' });
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loginMethods, setLoginMethods] = useState(null);
   const [error, setError] = useState(
     idleLogout
       ? 'ออกจากระบบอัตโนมัติ เนื่องจากไม่มีการใช้งานเกิน 15 นาที'
       : lineError
-        ? (LINE_ERROR_MSG[lineError] ?? 'เกิดข้อผิดพลาด')
+        ? (AUTH_ERROR_MSG[lineError] ?? 'เกิดข้อผิดพลาด')
         : '',
   );
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadLoginMethods = async () => {
+      try {
+        const res = await apiFetch('/api/auth/login-settings');
+        const data = await res.json();
+        if (ignore) return;
+        if (!res.ok) throw new Error(data.error || 'โหลดการตั้งค่าเข้าสู่ระบบไม่สำเร็จ');
+        setLoginMethods({
+          lineEnabled: Boolean(data.lineEnabled),
+          thaiDEnabled: Boolean(data.thaiDEnabled),
+        });
+      } catch {
+        if (!ignore) setLoginMethods({ lineEnabled: false, thaiDEnabled: false });
+      }
+    };
+
+    loadLoginMethods();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -64,6 +96,10 @@ function LoginForm() {
     }
   };
 
+  const showLineLogin = Boolean(loginMethods?.lineEnabled);
+  const showThaiDLogin = Boolean(loginMethods?.thaiDEnabled);
+  const showAlternativeLogin = showLineLogin || showThaiDLogin;
+
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center">
@@ -84,9 +120,8 @@ function LoginForm() {
                 />
               </div>
               <div className="mt-8 max-w-xl">
-                <p className="text-sm font-semibold text-sky-200">สำนักงานสาธารณสุขจังหวัดสตูล</p>
-                <h1 className="mt-3 text-3xl font-black leading-tight text-white">
-                  ระบบข้อมูลจุดบริการสาธารณสุข จังหวัดสตูล
+                <h1 className="text-3xl font-bold leading-tight text-white">
+                  ระบบเจ้าหน้าที่ บริการสุขภาพ จังหวัดสตูล
                 </h1>
                 <p className="mt-4 max-w-lg text-sm leading-6 text-slate-300">
                   เข้าถึงข้อมูล AED หน่วยบริการ ทันตกรรม Health Station และ dashboard จากจุดเดียว พร้อมสิทธิ์การใช้งานตามบทบาท
@@ -94,14 +129,7 @@ function LoginForm() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 text-sm">
-              {['AED', 'ทันตกรรม', 'Health Station'].map((label) => (
-                <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3">
-                  <p className="font-semibold text-white">{label}</p>
-                  <p className="mt-1 text-xs text-slate-400">ข้อมูลจังหวัด</p>
-                </div>
-              ))}
-            </div>
+            <p className="text-sm text-slate-300">สำนักงานสาธารณสุขจังหวัดสตูล</p>
           </section>
 
           <section className="p-5 sm:p-8">
@@ -114,8 +142,13 @@ function LoginForm() {
             </Link>
 
             <div className="mb-7">
-             
-              <h2 className="text-2xl font-black leading-tight text-slate-900">เข้าสู่ระบบ</h2>
+              <div className="mb-5 flex items-center gap-3 lg:hidden">
+                <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl border border-slate-200 bg-white">
+                  <Image src={publicPath('/img/logo.png')} alt="" width={36} height={36} className="h-9 w-9 object-contain" />
+                </span>
+                <span className="text-sm font-semibold leading-tight text-slate-700">ระบบเจ้าหน้าที่<br />บริการสุขภาพ จังหวัดสตูล</span>
+              </div>
+              <h2 className="text-2xl font-bold leading-tight text-slate-900">เข้าสู่ระบบ</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 เฉพาะเจ้าหน้าที่สาธารณสุขจังหวัดสตูลที่ได้รับอนุมัติแล้ว
               </p>
@@ -146,7 +179,7 @@ function LoginForm() {
                   placeholder="username"
                   autoComplete="username"
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all shadow-sm"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors"
                 />
               </div>
             </div>
@@ -167,7 +200,7 @@ function LoginForm() {
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
-                  className="w-full pl-10 pr-12 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all shadow-sm"
+                  className="w-full pl-10 pr-12 py-3 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors"
                 />
                 <button
                   type="button"
@@ -201,23 +234,37 @@ function LoginForm() {
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-3 my-5">
-            <div className="flex-1 h-px bg-slate-200" />
-            <span className="text-xs text-slate-400">หรือ</span>
-            <div className="flex-1 h-px bg-slate-200" />
-          </div>
+          {showAlternativeLogin && (
+            <>
+              <div className="flex items-center gap-3 my-5">
+                <div className="flex-1 h-px bg-slate-200" />
+                <span className="text-xs text-slate-400">หรือ</span>
+                <div className="flex-1 h-px bg-slate-200" />
+              </div>
 
-          {/* LINE Login */}
-          <a
-            href={apiUrl('/api/auth/line')}
-            className="w-full flex items-center justify-center gap-3 py-3 px-6 rounded-xl text-sm font-semibold bg-[#06C755] hover:bg-[#05b34d] text-white transition-all"
-          >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white" xmlns="http://www.w3.org/2000/svg">
-              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.281.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
-            </svg>
-            เข้าสู่ระบบด้วย LINE
-          </a>
+              {showLineLogin && (
+                <a
+                  href={apiUrl('/api/auth/line')}
+                  className="w-full flex items-center justify-center gap-3 py-3 px-6 rounded-xl text-sm font-semibold bg-[#06C755] hover:bg-[#05b34d] text-white transition-all"
+                >
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.281.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
+                  </svg>
+                  เข้าสู่ระบบด้วย LINE
+                </a>
+              )}
+
+              {showThaiDLogin && (
+                <a
+                  href={apiUrl('/api/auth/thaid')}
+                  className="mt-3 w-full flex items-center justify-center gap-3 py-3 px-6 rounded-xl text-sm font-semibold bg-blue-700 hover:bg-blue-600 text-white transition-all"
+                >
+                  <IdCard className="w-5 h-5" />
+                  เข้าสู่ระบบด้วย ThaiD
+                </a>
+              )}
+            </>
+          )}
 
           <Link
             href="/register"

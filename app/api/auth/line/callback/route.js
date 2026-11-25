@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { query } from '@/app/lib/db';
 import { createSession } from '@/app/lib/session';
 import { ensureRegistrationRequestTable } from '@/app/lib/registration-requests';
+import { getLoginMethodSettings } from '@/app/lib/app-settings';
 
 function getRequestOrigin(request) {
   const forwardedHost = request.headers.get('x-forwarded-host');
@@ -33,6 +34,12 @@ export async function GET(request) {
   const errorParam = searchParams.get('error');
 
   const loginUrl = appUrl(request, '/login');
+  const settings = await getLoginMethodSettings();
+  if (!settings.lineEnabled) {
+    loginUrl.searchParams.set('error', 'line_disabled');
+    return NextResponse.redirect(loginUrl);
+  }
+
   const lineClientId = process.env.LINE_CLIENT_ID?.trim();
   const lineClientSecret = process.env.LINE_CLIENT_SECRET?.trim();
   const cookieStore = await cookies();

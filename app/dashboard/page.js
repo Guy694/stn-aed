@@ -4,18 +4,14 @@ import { Suspense, useCallback, useEffect, useState, useMemo } from 'react';
 import { apiFetch } from '@/app/lib/client-api';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import AdminSidebar from '@/app/components/AdminSidebar';
-import AdminNavbar from '@/app/components/AdminNavbar';
-import StaffModuleSidebar from '@/app/components/StaffModuleSidebar';
-import { getStaffModuleByKey } from '@/app/lib/modules';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, RadialBarChart, RadialBar,
+  PieChart, Pie, Cell, Legend,
 } from 'recharts';
 import {
   Heart, Building2, MapPin, Activity, AlertTriangle, CheckCircle,
-  BarChart2, ChevronDown, RefreshCw, Home, Zap, Filter, X,
-  ArrowLeft, Stethoscope, RadioTower, LayoutGrid,
+  ChevronDown, RefreshCw, Zap, Filter, X,
+  Stethoscope, RadioTower,
 } from 'lucide-react';
 
 // ─── Colour palette ───────────────────────────────────────────
@@ -44,27 +40,31 @@ const COORD_LABEL = {
 // ─── Helpers ──────────────────────────────────────────────────
 function StatCard({ icon: Icon, label, value, sub, color = 'sky', warn = false }) {
   const tone = {
-    sky:     'bg-sky-50 text-sky-700 border-sky-200',
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    red:     'bg-red-50 text-red-700 border-red-200',
-    amber:   'bg-amber-50 text-amber-700 border-amber-200',
-    violet:  'bg-violet-50 text-violet-700 border-violet-200',
-    cyan:    'bg-cyan-50 text-cyan-700 border-cyan-200',
-    fuchsia: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
-    teal:    'bg-teal-50 text-teal-700 border-teal-200',
+    sky:     'bg-sky-50 text-sky-700',
+    emerald: 'bg-emerald-50 text-emerald-700',
+    red:     'bg-red-50 text-red-700',
+    amber:   'bg-amber-50 text-amber-700',
+    violet:  'bg-violet-50 text-violet-700',
+    cyan:    'bg-cyan-50 text-cyan-700',
+    fuchsia: 'bg-fuchsia-50 text-fuchsia-700',
+    teal:    'bg-teal-50 text-teal-700',
   }[color];
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-start gap-4">
-      <div className={`w-11 h-11 rounded-xl border flex items-center justify-center flex-shrink-0 ${tone}`}>
-        <Icon className="w-5 h-5" />
+    <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm text-slate-600">{label}</p>
+        <p className="mt-1 text-2xl font-semibold leading-tight tabular-nums text-slate-950">{value?.toLocaleString()}</p>
+        {sub && <p className="mt-1 text-xs leading-5 text-slate-500">{sub}</p>}
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-semibold text-slate-500 truncate">{label}</p>
-        <p className="text-3xl font-black leading-none mt-1 text-slate-950">{value?.toLocaleString()}</p>
-        {sub && <p className="text-xs leading-5 text-slate-500 mt-1">{sub}</p>}
-      </div>
-      {warn && (
-        <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-1" />
+      {warn ? (
+        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-amber-50 text-amber-700" title="ต้องดำเนินการ">
+          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">ต้องดำเนินการ</span>
+        </span>
+      ) : (
+        <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${tone}`}>
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
       )}
     </div>
   );
@@ -72,45 +72,86 @@ function StatCard({ icon: Icon, label, value, sub, color = 'sky', warn = false }
 
 function ChartCard({ title, children, className = '' }) {
   return (
-    <div className={`bg-white rounded-2xl border border-slate-200 shadow-sm p-5 ${className}`}>
-      <p className="text-sm font-bold text-slate-800 mb-4">{title}</p>
+    <div className={`rounded-xl border border-slate-200 bg-white p-4 ${className}`}>
+      <h3 className="mb-3 text-sm font-semibold text-slate-900">{title}</h3>
       {children}
     </div>
   );
 }
 
-function SectionHeader({ id, icon: Icon, kicker, title, description, tone }) {
+function TableCard({ title, children }) {
   return (
-    <div id={id} className="scroll-mt-24 flex items-center gap-3">
-      <div className={`w-10 h-10 rounded-xl ${tone} flex items-center justify-center shadow-sm`}>
-        <Icon className="w-5 h-5 text-white" />
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="border-b border-slate-200 px-4 py-3">
+        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
       </div>
-      <div>
-        <p className="text-xs font-semibold text-slate-500">{kicker}</p>
-        <h2 className="text-lg font-black text-slate-900">{title}</h2>
-        <p className="text-xs text-slate-500">{description}</p>
-      </div>
+      {children}
     </div>
   );
 }
 
-function TopicNavCard({ href, icon: Icon, title, description, tone, bar }) {
+function SectionHeader({ id, title, description }) {
   return (
-    <a
-      href={href}
-      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md"
-    >
-      <div className={`absolute inset-x-0 top-0 h-1.5 ${bar}`} />
-      <div className="flex items-start gap-3">
-        <div className={`w-11 h-11 rounded-xl ${tone} flex items-center justify-center text-white shadow-sm`}>
-          <Icon className="w-5 h-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-slate-900">{title}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
-        </div>
+    <div id={id} className="scroll-mt-64 border-b border-slate-200 pb-3 sm:scroll-mt-48 xl:scroll-mt-36">
+      <h2 className="text-lg font-semibold text-slate-950">{title}</h2>
+      {description && <p className="mt-0.5 text-sm text-slate-600">{description}</p>}
+    </div>
+  );
+}
+
+const TOPIC_SECTIONS = [
+  { id: 'aed', label: 'AED', icon: Heart },
+  { id: 'facilities', label: 'หน่วยบริการ', icon: Building2 },
+  { id: 'dental', label: 'ทันตกรรม', icon: Stethoscope },
+  { id: 'health-stations', label: 'Health Station', icon: RadioTower },
+];
+
+function TopicAnchorNav({ activeId }) {
+  return (
+    <nav aria-label="หัวข้อใน Dashboard" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
+      <div className="flex min-w-max gap-1 border-b border-slate-200">
+        {TOPIC_SECTIONS.map(({ id, label, icon: Icon }) => {
+          const active = activeId === id;
+          return (
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-current={active ? 'location' : undefined}
+              className={`-mb-px inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm font-medium ${
+                active
+                  ? 'border-sky-600 text-sky-700'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+            </a>
+          );
+        })}
       </div>
-    </a>
+    </nav>
+  );
+}
+
+const TH = 'whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600';
+const TH_NUM = 'whitespace-nowrap bg-slate-50 px-3 py-2.5 text-right text-xs font-medium text-slate-600';
+const TD_NAME = 'px-3 py-2.5 text-sm font-medium text-slate-900';
+const TD_NUM = 'px-3 py-2.5 text-right text-sm tabular-nums text-slate-700';
+const TR = 'border-t border-slate-100 hover:bg-slate-50/70';
+
+function PieSummary({ items }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+      {items.map((d) => (
+        <div key={d.name} className="text-center">
+          <p className="text-2xl font-semibold tabular-nums text-slate-950">{Number(d.value).toLocaleString()}</p>
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+            <span className="h-2 w-2 rounded-full" style={{ background: d.fill }} aria-hidden="true" />
+            {d.name}
+          </p>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -159,10 +200,10 @@ function ShortTick({ x, y, payload, maxLen = 8 }) {
 
 function DashboardLoading() {
   return (
-    <div className="h-screen flex items-center justify-center bg-slate-50">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-12 h-12 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-slate-600 text-sm">กำลังโหลดข้อมูล Dashboard...</p>
+    <div className="flex min-h-[60vh] items-center justify-center px-4" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-sky-600 border-t-transparent" aria-hidden="true" />
+        <p className="text-sm text-slate-600">กำลังโหลดข้อมูล Dashboard...</p>
       </div>
     </div>
   );
@@ -334,17 +375,62 @@ function DashboardContent() {
     ];
   }, [stats]);
 
+  // Highlight the in-page anchor tab for the section currently in view.
+  const [activeTopic, setActiveTopic] = useState('aed');
+  useEffect(() => {
+    if (dashboardModule || !data) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // A section counts as current once its header passes the sticky page header.
+      const header = document.querySelector('[data-dashboard-header]');
+      const threshold = (header ? header.getBoundingClientRect().bottom : 180) + 48;
+      let current = TOPIC_SECTIONS[0].id;
+      TOPIC_SECTIONS.forEach(({ id }) => {
+        const node = document.getElementById(id);
+        if (node && node.getBoundingClientRect().top <= threshold) current = id;
+      });
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (atBottom) current = TOPIC_SECTIONS[TOPIC_SECTIONS.length - 1].id;
+      setActiveTopic(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', update);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('hashchange', update);
+    };
+  }, [dashboardModule, data]);
+
   if (loading || user === undefined) {
     return <DashboardLoading />;
   }
 
+  // Guard: the API answered without data (e.g. session expired mid-way).
+  if (!data || !stats) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <div className="text-center">
+          <AlertTriangle className="mx-auto h-8 w-8 text-amber-600" aria-hidden="true" />
+          <p className="mt-2 font-medium text-slate-800">{error || 'ไม่พบข้อมูล Dashboard'}</p>
+          <button type="button" onClick={load} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">ลองใหม่</button>
+        </div>
+      </div>
+    );
+  }
+
   if (error) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-4 text-red-500">
-          <AlertTriangle className="w-10 h-10" />
-          <p className="font-medium">{error}</p>
-          <button onClick={load} className="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-sm font-medium hover:bg-red-100 transition-all">
+      <div className="flex min-h-[60vh] items-center justify-center px-4" role="alert">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <AlertTriangle className="h-8 w-8 text-red-600" aria-hidden="true" />
+          <p className="font-medium text-red-700">{error}</p>
+          <button type="button" onClick={load} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
             ลองใหม่
           </button>
         </div>
@@ -379,34 +465,20 @@ function DashboardContent() {
   const dashboardDescription = dashboardModule
     ? 'แสดงข้อมูลเฉพาะโมดูลที่เลือก'
     : 'แยกข้อมูลตามหัวข้อ AED, ทันตกรรม และ Health Station';
-  const staffModuleKey = dashboardModule === 'aed' && user?.modulePermissions?.manage_aed
-    ? 'manage_aed'
-    : dashboardModule === 'dental' && user?.modulePermissions?.manage_dental
-      ? 'manage_dental'
-      : dashboardModule === 'health-stations' && user?.modulePermissions?.manage_health_stations
-        ? 'manage_health_stations'
-        : 'dashboard';
-  const staffModuleConfig = isStaff ? getStaffModuleByKey(staffModuleKey) : null;
-  const returnHref = isAdmin ? '/admin' : isStaff ? '/staff' : '/map';
-  const returnTitle = isAdmin
-    ? 'กลับหน้า Admin'
-    : isStaff
-      ? 'กลับหน้า Workspace เจ้าหน้าที่'
-      : 'กลับหน้าแผนที่';
 
   if (isStaff && !canViewDashboard) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <div className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4">
-          <div className="rounded-2xl border border-amber-200 bg-white p-6 text-center shadow-sm">
-            <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
+      <div>
+        <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center px-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
+            <AlertTriangle className="mx-auto h-8 w-8 text-amber-600" aria-hidden="true" />
             <h1 className="mt-3 text-xl font-bold text-slate-900">ยังไม่มีสิทธิ์เข้า Dashboard นี้</h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               กรุณากลับไปเลือกโมดูลที่ได้รับสิทธิ์ หรือขอให้แอดมินเปิดสิทธิ์เพิ่มเติม
             </p>
             <Link
               href="/staff"
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+              className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
             >
               กลับหน้าโมดูลของฉัน
             </Link>
@@ -417,111 +489,74 @@ function DashboardContent() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {isAdmin && <AdminSidebar />}
-      {isStaff && staffModuleConfig && (
-        <StaffModuleSidebar
-          moduleConfig={staffModuleConfig}
-          permissions={user.modulePermissions || {}}
-          session={user}
-        />
-      )}
-      <div className={isAdmin ? 'ml-64 min-h-screen' : isStaff ? 'lg:ml-64 min-h-screen' : 'min-h-screen'}>
-      {isAdmin && <AdminNavbar user={user} />}
-      {/* ── Navbar ── */}
-      <div className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-xl md:px-6">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div>
+      <div>
+      {/* ── Page header + filters (sticks under the shell's top bar) ── */}
+      <div data-dashboard-header className="sticky top-14 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/85 lg:px-8">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <Link
-              href={returnHref}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition-all hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              title={returnTitle}
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-600 shadow-sm">
-                <BarChart2 className="w-5 h-5 text-white" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold leading-tight text-slate-900">{dashboardTitle}</p>
-                <p className="truncate text-xs text-slate-500">{dashboardDescription}</p>
-              </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-xl font-bold leading-tight text-slate-950">{dashboardTitle}</h1>
+              <p className="truncate text-sm text-slate-500">{dashboardDescription}</p>
             </div>
           </div>
 
           {/* Filter bar */}
-          <div className="grid w-full grid-cols-1 gap-2 md:grid-cols-[1fr_1fr_auto] xl:max-w-xl xl:flex-1">
-            <div className="relative">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:w-auto xl:flex-1 xl:justify-end">
+            <div className={`relative w-full sm:w-52 ${showAed ? '' : 'col-span-2'}`}>
               <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <select
                 value={filterDistrict}
                 onChange={(e) => setFilterDistrict(e.target.value)}
-                className="min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-9 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
+                aria-label="กรองอำเภอ"
+                className="min-h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               >
                 <option value="">ทุกอำเภอ</option>
                 {allDistricts.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             </div>
-            {showAed && <div className="relative">
+            {showAed && <div className="relative w-full sm:w-56">
               <select
                 value={filterSource}
                 onChange={(e) => setFilterSource(e.target.value)}
-                className="min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-7 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
+                aria-label="กรองแหล่งข้อมูล"
+                className="min-h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-3 pr-8 text-sm text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               >
                 <option value="">ทุกแหล่งข้อมูล</option>
                 {allSources.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             </div>}
             {(filterDistrict || (showAed && filterSource)) && (
               <button
+                type="button"
                 onClick={() => { setFilterDistrict(''); setFilterSource(''); }}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 transition-all hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                <X className="w-3.5 h-3.5" />ล้างฟิลเตอร์
+                <X className="h-4 w-4" aria-hidden="true" />ล้างฟิลเตอร์
               </button>
             )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={load}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700 transition-all hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className={`${filterDistrict || (showAed && filterSource) ? '' : 'col-span-2'} inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50`}
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
               รีเฟรช
             </button>
-            {isStaff && (
-              <Link
-                href="/staff"
-                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
-            >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                โมดูลของฉัน
-              </Link>
-            )}
           </div>
         </div>
       </div>
 
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {!dashboardModule && <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          <TopicNavCard href="#aed" icon={Heart} title="AED" description="จุดบริการ AED, สถานะใช้งาน, พิกัด และจำนวนเครื่อง" tone="bg-sky-600" bar="bg-sky-600" />
-          <TopicNavCard href="#facilities" icon={Building2} title="หน่วยบริการ" description="หน่วยบริการสาธารณสุข แยกตามประเภทและอำเภอ" tone="bg-blue-700" bar="bg-blue-700" />
-          <TopicNavCard href="#dental" icon={Stethoscope} title="ทันตกรรม" description="หน่วยทันตกรรมและความพร้อมของยูนิต" tone="bg-violet-600" bar="bg-violet-600" />
-          <TopicNavCard href="#health-stations" icon={RadioTower} title="Health Station" description="สถานีสุขภาพชุมชนและสถานะเปิดบริการ" tone="bg-teal-600" bar="bg-teal-600" />
-        </section>}
+      <div className="mx-auto w-full max-w-[1400px] space-y-8 px-4 py-6 lg:px-8">
+        {!dashboardModule && <TopicAnchorNav activeId={activeTopic} />}
 
         {showAed && <section className="space-y-5">
           <SectionHeader
             id="aed"
-            icon={Heart}
-            kicker="AED"
             title="ข้อมูล AED"
             description="แสดงเฉพาะข้อมูลจุดบริการ AED และสถานะเครื่อง"
-            tone="bg-sky-600"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -532,7 +567,7 @@ function DashboardContent() {
           </div>
 
         {/* ── Row 2: AED by district + active/inactive pie ── */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           <ChartCard title="จำนวน AED แยกตามอำเภอ" className="xl:col-span-2">
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
@@ -573,19 +608,12 @@ function DashboardContent() {
                 <Legend iconType="circle" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
               </PieChart>
             </ResponsiveContainer>
-            <div className="mt-2 flex items-center justify-center gap-6">
-              {activeData.map((d) => (
-                <div key={d.name} className="text-center">
-                  <p className="text-2xl font-black" style={{ color: d.fill }}>{d.value}</p>
-                  <p className="text-xs text-slate-500">{d.name}</p>
-                </div>
-              ))}
-            </div>
+            <PieSummary items={activeData} />
           </ChartCard>
         </div>
 
         {/* ── Row 3: AED by tambon + coordinate source pie ── */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           <ChartCard
             title={`AED แยกตามตำบล${filterDistrict ? ` (อ.${filterDistrict})` : ' (แสดง 20 อันดับแรก)'}`}
             className="xl:col-span-2"
@@ -650,10 +678,10 @@ function DashboardContent() {
             <div className="mt-3 space-y-2">
               {coordData.map((d) => (
                 <div key={d.name} className="flex items-center gap-2.5">
-                  <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: d.fill }} />
+                  <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: d.fill }} aria-hidden="true" />
                   <span className="text-xs text-slate-700 flex-1 truncate">{d.label}</span>
-                  <span className="text-xs font-bold text-slate-900">{Number(d.total)}</span>
-                  <span className="text-[11px] text-slate-400 w-10 text-right">{d.percent.toFixed(0)}%</span>
+                  <span className="text-xs font-semibold tabular-nums text-slate-900">{Number(d.total)}</span>
+                  <span className="w-10 text-right text-xs tabular-nums text-slate-500">{d.percent.toFixed(0)}%</span>
                 </div>
               ))}
             </div>
@@ -661,7 +689,7 @@ function DashboardContent() {
         </div>
 
         {/* ── Row 4: AED by source sheet + by typecode + quantity ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <ChartCard title="AED แยกตามแหล่งงบประมาณ / แท็บต้นทาง">
             <ResponsiveContainer width="100%" height={220}>
               <PieChart>
@@ -685,10 +713,10 @@ function DashboardContent() {
             <div className="mt-3 space-y-1.5">
               {sheetData.map((d) => (
                 <div key={d.name} className="flex items-center gap-2.5">
-                  <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: d.fill }} />
+                  <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: d.fill }} aria-hidden="true" />
                   <span className="text-xs text-slate-700 flex-1 truncate">{d.name}</span>
-                  <span className="text-xs font-bold text-slate-900">{d.total}</span>
-                  <span className="text-[11px] text-slate-400 w-10 text-right">{d.percent.toFixed(0)}%</span>
+                  <span className="text-xs font-semibold tabular-nums text-slate-900">{d.total}</span>
+                  <span className="w-10 text-right text-xs tabular-nums text-slate-500">{d.percent.toFixed(0)}%</span>
                 </div>
               ))}
             </div>
@@ -738,11 +766,8 @@ function DashboardContent() {
         {!dashboardModule && <>
         <SectionHeader
           id="facilities"
-          icon={Building2}
-          kicker="Facilities"
           title="ข้อมูลหน่วยบริการสาธารณสุข"
           description="แสดงเฉพาะจำนวนหน่วยบริการ แยกตามประเภทและอำเภอ"
-          tone="bg-blue-700"
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -750,7 +775,7 @@ function DashboardContent() {
           <StatCard icon={MapPin} color="cyan" label="พื้นที่ให้บริการ" value={data.facByDistrict.length} sub="จำนวนอำเภอที่มีข้อมูลหน่วยบริการ" />
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           <ChartCard title="หน่วยบริการสาธารณสุข แยกตามประเภท">
             <ResponsiveContainer width="100%" height={240}>
               <BarChart
@@ -796,39 +821,36 @@ function DashboardContent() {
         </>}
 
         {/* ── Row 6: Detail tables ── */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {/* AED by district table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <p className="text-sm font-bold text-slate-800">ตารางสรุป AED รายอำเภอ</p>
-            </div>
+          <TableCard title="ตารางสรุป AED รายอำเภอ">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[420px] text-sm">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
-                    <th className="px-4 py-3 text-left">อำเภอ</th>
-                    <th className="px-4 py-3 text-right">AED รวม</th>
-                    <th className="px-4 py-3 text-right">ใช้งานได้</th>
-                    <th className="px-4 py-3 text-right">%ใช้งาน</th>
+                  <tr>
+                    <th className={TH}>อำเภอ</th>
+                    <th className={TH_NUM}>AED รวม</th>
+                    <th className={TH_NUM}>ใช้งานได้</th>
+                    <th className={TH_NUM}>%ใช้งาน</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {(filterDistrict
                     ? data.aedByDistrict.filter((r) => r.name === filterDistrict)
                     : data.aedByDistrict
                   ).map((row) => {
                     const pct = row.total ? ((Number(row.active) / Number(row.total)) * 100).toFixed(0) : 0;
                     return (
-                      <tr key={row.name} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-800">{row.name || '-'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{Number(row.total)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-emerald-600">{Number(row.active)}</td>
-                        <td className="px-4 py-3 text-right">
+                      <tr key={row.name} className={TR}>
+                        <td className={TD_NAME}>{row.name || '-'}</td>
+                        <td className={TD_NUM}>{Number(row.total)}</td>
+                        <td className={TD_NUM}>{Number(row.active)}</td>
+                        <td className="px-3 py-2.5 text-right text-sm">
                           <div className="flex items-center justify-end gap-2">
                             <div className="w-16 bg-slate-100 rounded-full h-1.5">
                               <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
                             </div>
-                            <span className="text-xs text-slate-500 w-7 text-right">{pct}%</span>
+                            <span className="w-9 text-right text-xs tabular-nums text-slate-600">{pct}%</span>
                           </div>
                         </td>
                       </tr>
@@ -837,24 +859,21 @@ function DashboardContent() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </TableCard>
 
           {/* AED quantity table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <p className="text-sm font-bold text-slate-800">จำนวนเครื่อง AED (total vs ชำรุด) รายอำเภอ</p>
-            </div>
+          <TableCard title="จำนวนเครื่อง AED (total vs ชำรุด) รายอำเภอ">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[420px] text-sm">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
-                    <th className="px-4 py-3 text-left">อำเภอ</th>
-                    <th className="px-4 py-3 text-right">เครื่องทั้งหมด</th>
-                    <th className="px-4 py-3 text-right">ชำรุด</th>
-                    <th className="px-4 py-3 text-right">%สภาพดี</th>
+                  <tr>
+                    <th className={TH}>อำเภอ</th>
+                    <th className={TH_NUM}>เครื่องทั้งหมด</th>
+                    <th className={TH_NUM}>ชำรุด</th>
+                    <th className={TH_NUM}>%สภาพดี</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {(filterDistrict
                     ? data.aedQuantityByDistrict.filter((r) => r.name === filterDistrict)
                     : data.aedQuantityByDistrict
@@ -862,16 +881,16 @@ function DashboardContent() {
                     const ok = Number(row.quantity) - Number(row.damaged);
                     const pct = row.quantity ? ((ok / Number(row.quantity)) * 100).toFixed(0) : 0;
                     return (
-                      <tr key={row.name} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-800">{row.name || '-'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{Number(row.quantity)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-red-500">{Number(row.damaged)}</td>
-                        <td className="px-4 py-3 text-right">
+                      <tr key={row.name} className={TR}>
+                        <td className={TD_NAME}>{row.name || '-'}</td>
+                        <td className={TD_NUM}>{Number(row.quantity)}</td>
+                        <td className={`${TD_NUM} ${Number(row.damaged) > 0 ? 'font-medium text-red-700' : ''}`}>{Number(row.damaged)}</td>
+                        <td className="px-3 py-2.5 text-right text-sm">
                           <div className="flex items-center justify-end gap-2">
                             <div className="w-16 bg-slate-100 rounded-full h-1.5">
                               <div className="h-1.5 rounded-full bg-sky-500" style={{ width: `${pct}%` }} />
                             </div>
-                            <span className="text-xs text-slate-500 w-7 text-right">{pct}%</span>
+                            <span className="w-9 text-right text-xs tabular-nums text-slate-600">{pct}%</span>
                           </div>
                         </td>
                       </tr>
@@ -880,10 +899,10 @@ function DashboardContent() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </TableCard>
         </div>
 
-        <p className="text-center text-xs text-slate-400 pb-4">
+        <p className="pb-4 text-center text-xs text-slate-500">
           ระบบ AED จังหวัดสตูล · ข้อมูล ณ วันที่นำเข้าล่าสุด
         </p>
         </section>}
@@ -892,11 +911,8 @@ function DashboardContent() {
         {showDental && <section className="space-y-5">
           <SectionHeader
             id="dental"
-            icon={Stethoscope}
-            kicker="Dental"
             title="ข้อมูลทันตกรรม"
             description="แสดงเฉพาะข้อมูลหน่วยทันตกรรมและความพร้อมของยูนิต"
-            tone="bg-violet-600"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -905,7 +921,7 @@ function DashboardContent() {
             <StatCard icon={Activity} color="violet" label="อัตราพร้อมใช้" value={s?.dental_units_total ? `${((s.dental_units_ready / s.dental_units_total) * 100).toFixed(0)}%` : '0%'} sub="พร้อมใช้เทียบกับยูนิตทั้งหมด" />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             <ChartCard title="หน่วยทันตกรรม รายอำเภอ" className="xl:col-span-2">
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart
@@ -942,62 +958,49 @@ function DashboardContent() {
                   <Tooltip content={<PieTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="mt-2 flex items-center justify-center gap-6">
-                {dentalReadyData.map((d) => (
-                  <div key={d.name} className="text-center">
-                    <p className="text-2xl font-black" style={{ color: d.fill }}>{d.value}</p>
-                    <p className="text-xs text-slate-500">{d.name}</p>
-                  </div>
-                ))}
-              </div>
+              <PieSummary items={dentalReadyData} />
             </ChartCard>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <p className="text-sm font-bold text-slate-800">ตารางหน่วยทันตกรรม รายอำเภอ</p>
-            </div>
+          <TableCard title="ตารางหน่วยทันตกรรม รายอำเภอ">
             {dentalDistrictData.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[420px] text-sm">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
-                      <th className="px-4 py-3 text-left">อำเภอ</th>
-                      <th className="px-4 py-3 text-right">หน่วยบริการ</th>
-                      <th className="px-4 py-3 text-right">เก้าอี้ทั้งหมด</th>
-                      <th className="px-4 py-3 text-right">พร้อมใช้</th>
+                    <tr>
+                      <th className={TH}>อำเภอ</th>
+                      <th className={TH_NUM}>หน่วยบริการ</th>
+                      <th className={TH_NUM}>เก้าอี้ทั้งหมด</th>
+                      <th className={TH_NUM}>พร้อมใช้</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {dentalDistrictData.map((row) => (
-                      <tr key={row.name} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-800">{row.name || '-'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{Number(row.total)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-violet-600">{Number(row.unit_count)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-emerald-600">{Number(row.ready_count)}</td>
+                      <tr key={row.name} className={TR}>
+                        <td className={TD_NAME}>{row.name || '-'}</td>
+                        <td className={TD_NUM}>{Number(row.total)}</td>
+                        <td className={TD_NUM}>{Number(row.unit_count)}</td>
+                        <td className={TD_NUM}>{Number(row.ready_count)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="flex flex-col items-center py-12 gap-2 text-slate-400">
-                <Stethoscope className="w-8 h-8" />
+              <div className="flex flex-col items-center gap-2 py-12 text-slate-500">
+                <Stethoscope className="h-6 w-6 text-slate-400" aria-hidden="true" />
                 <p className="text-sm">ไม่พบข้อมูลทันตกรรมตามฟิลเตอร์ที่เลือก</p>
               </div>
             )}
-          </div>
+          </TableCard>
         </section>}
 
         {/* ── Row 8: Health Station section ── */}
         {showHealthStations && <section className="space-y-5">
           <SectionHeader
             id="health-stations"
-            icon={RadioTower}
-            kicker="Health Station"
             title="ข้อมูล Health Station"
             description="แสดงเฉพาะข้อมูลสถานี Health Station และสถานะเปิดบริการ"
-            tone="bg-teal-600"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1006,7 +1009,7 @@ function DashboardContent() {
             <StatCard icon={Activity} color="cyan" label="มี อสม. ประจำ" value={s?.hs_aom} sub="สถานีที่มี อสม. รับผิดชอบ" />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             <ChartCard title="Health Station รายอำเภอ" className="xl:col-span-2">
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart
@@ -1043,52 +1046,42 @@ function DashboardContent() {
                   <Tooltip content={<PieTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="mt-2 flex items-center justify-center gap-6">
-                {hsOpenData.map((d) => (
-                  <div key={d.name} className="text-center">
-                    <p className="text-2xl font-black" style={{ color: d.fill }}>{d.value}</p>
-                    <p className="text-xs text-slate-500">{d.name}</p>
-                  </div>
-                ))}
-              </div>
+              <PieSummary items={hsOpenData} />
             </ChartCard>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100">
-              <p className="text-sm font-bold text-slate-800">ตาราง Health Station รายอำเภอ</p>
-            </div>
+          <TableCard title="ตาราง Health Station รายอำเภอ">
             {hsDistrictData.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[420px] text-sm">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
-                      <th className="px-4 py-3 text-left">อำเภอ</th>
-                      <th className="px-4 py-3 text-right">สถานี</th>
-                      <th className="px-4 py-3 text-right">เปิดให้บริการ</th>
+                    <tr>
+                      <th className={TH}>อำเภอ</th>
+                      <th className={TH_NUM}>สถานี</th>
+                      <th className={TH_NUM}>เปิดให้บริการ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {hsDistrictData.map((row) => (
-                      <tr key={row.name} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-800">{row.name || '-'}</td>
-                        <td className="px-4 py-3 text-right font-mono text-slate-700">{Number(row.total)}</td>
-                        <td className="px-4 py-3 text-right font-mono text-emerald-600">{Number(row.open_count)}</td>
+                      <tr key={row.name} className={TR}>
+                        <td className={TD_NAME}>{row.name || '-'}</td>
+                        <td className={TD_NUM}>{Number(row.total)}</td>
+                        <td className={TD_NUM}>{Number(row.open_count)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="flex flex-col items-center py-12 gap-2 text-slate-400">
-                <RadioTower className="w-8 h-8" />
+              <div className="flex flex-col items-center gap-2 py-12 text-slate-500">
+                <RadioTower className="h-6 w-6 text-slate-400" aria-hidden="true" />
                 <p className="text-sm">ไม่พบข้อมูล Health Station ตามฟิลเตอร์ที่เลือก</p>
               </div>
             )}
-          </div>
+          </TableCard>
         </section>}
 
-        <p className="text-center text-xs text-slate-400 pb-4">
+        <p className="pb-4 text-center text-xs text-slate-500">
           ระบบข้อมูลสุขภาพ สตูล · ข้อมูล ณ วันที่นำเข้าล่าสุด
         </p>
       </div>

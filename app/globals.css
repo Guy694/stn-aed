@@ -163,6 +163,33 @@ html, body {
   40%           { transform: translateY(-8px); opacity: 1; }
 }
 
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+
+::selection {
+  background: #bae6fd;
+  color: #0c4a6e;
+}
+
+:focus-visible {
+  outline-color: #0284c7;
+}
+
+input, select, textarea {
+  caret-color: #0284c7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @theme {
   --animate-pulse-slow: pulse-slow 2.5s ease-in-out infinite;
   --animate-shake: shake 0.45s ease-in-out;

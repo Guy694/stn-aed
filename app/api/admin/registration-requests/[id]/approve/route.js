@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { query } from '@/app/lib/db';
 import { requireAdmin } from '@/app/lib/auth-guards';
-import { ensureRegistrationRequestTable, ensureUserEmailColumn } from '@/app/lib/registration-requests';
+import { ensureRegistrationRequestTable, ensureThaiDColumns, ensureUserEmailColumn } from '@/app/lib/registration-requests';
 import { writeAuditLog } from '@/app/lib/audit-log';
 import { sendRegistrationApprovedEmail } from '@/app/lib/email';
 
@@ -13,6 +13,7 @@ export async function POST(request, { params }) {
   try {
     await ensureRegistrationRequestTable();
     await ensureUserEmailColumn();
+    await ensureThaiDColumns();
 
     const { id } = await params;
     const requestId = Number(id);
@@ -21,7 +22,7 @@ export async function POST(request, { params }) {
     }
 
     const requests = await query(
-      `SELECT id, source, line_user_id, username, full_name, email, password_hash, status
+      `SELECT id, source, line_user_id, thaid_pid, username, full_name, email, password_hash, status
        FROM staff_registration_requests
        WHERE id = ?
        LIMIT 1`,
@@ -42,6 +43,17 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: 'ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว' }, { status: 409 });
     }
 
+    const existingByFullName = await query(
+      `SELECT id
+       FROM users
+       WHERE TRIM(full_name) = ?
+       LIMIT 1`,
+      [String(registration.full_name || '').trim()],
+    );
+    if (existingByFullName.length > 0) {
+      return NextResponse.json({ error: 'พบบัญชีชื่อนี้ในระบบแล้ว ไม่สามารถอนุมัติคำขอนี้ได้' }, { status: 409 });
+    }
+
     const existingByLine = registration.line_user_id
       ? await query('SELECT id FROM users WHERE line_user_id = ? LIMIT 1', [registration.line_user_id])
       : [];
@@ -50,15 +62,24 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: 'LINE นี้ผูกกับผู้ใช้อื่นแล้ว' }, { status: 409 });
     }
 
+    const existingByThaiD = registration.thaid_pid
+      ? await query('SELECT id FROM users WHERE thaid_pid = ? LIMIT 1', [registration.thaid_pid])
+      : [];
+
+    if (existingByThaiD.length > 0) {
+      return NextResponse.json({ error: 'ThaiD นี้ผูกกับผู้ใช้อื่นแล้ว' }, { status: 409 });
+    }
+
     const insertResult = await query(
-      `INSERT INTO users (username, password_hash, full_name, email, role, line_user_id)
-       VALUES (?, ?, ?, ?, 'user', ?)`,
+      `INSERT INTO users (username, password_hash, full_name, email, role, line_user_id, thaid_pid)
+       VALUES (?, ?, ?, ?, 'user', ?, ?)`,
       [
         registration.username,
         registration.password_hash,
         registration.full_name,
         registration.email || null,
         registration.line_user_id || null,
+        registration.thaid_pid || null,
       ],
     );
 

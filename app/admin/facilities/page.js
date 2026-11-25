@@ -3,15 +3,56 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 
 import { apiFetch } from '@/app/lib/client-api';
-import Navbar from '@/app/components/Navbar';
+import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AEDModal from '@/app/components/AEDModal';
 import {
-  Plus, Pencil, Trash2, Search, X, Heart,
-  RefreshCw, AlertCircle, CheckCircle, ChevronDown, ChevronUp,
-  Building2,
+  Plus, Pencil, Trash2, Search, X,
+  RefreshCw, AlertCircle, CheckCircle, ChevronDown, ChevronUp, ChevronsUpDown,
+  Building2, Table2, Map as MapIcon,
 } from 'lucide-react';
 
 const MapView = dynamic(() => import('@/app/components/MapView'), { ssr: false });
+
+const COLUMNS = [
+  { key: 'id', label: '#' },
+  { key: 'name', label: 'ชื่อหน่วยบริการ' },
+  { key: 'typecode', label: 'ประเภท' },
+  { key: 'district_name', label: 'อำเภอ' },
+  { key: 'tambon', label: 'ตำบล' },
+  { key: 'lat', label: 'พิกัด' },
+  { key: 'is_active', label: 'สถานะ' },
+];
+
+const INPUT_CLASS =
+  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+
+function toSortable(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value === 'number') return value;
+  const trimmed = String(value).trim();
+  if (trimmed !== '' && Number.isFinite(Number(trimmed))) return Number(trimmed);
+  return trimmed;
+}
+
+// Numbers compare numerically (1, 2, 10 — not 1, 10, 2); text uses Thai collation.
+// Empty values always go last.
+function compareValues(a, b) {
+  const av = toSortable(a);
+  const bv = toSortable(b);
+  if (av === null && bv === null) return 0;
+  if (av === null) return 1;
+  if (bv === null) return -1;
+  if (typeof av === 'number' && typeof bv === 'number') return av - bv;
+  return String(av).localeCompare(String(bv), 'th', { numeric: true });
+}
+
+function SortIcon({ active, dir }) {
+  if (!active) return <ChevronsUpDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />;
+  return dir === 'asc'
+    ? <ChevronUp className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+    : <ChevronDown className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />;
+}
 
 export default function AdminFacilitiesPage() {
   const [user, setUser] = useState(null);
@@ -50,6 +91,13 @@ export default function AdminFacilitiesPage() {
       .catch(() => {});
     queueMicrotask(loadFacilities);
   }, [loadFacilities]);
+
+  useEffect(() => {
+    if (!deleteConfirm) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setDeleteConfirm(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [deleteConfirm]);
 
   const handleSave = (saved) => {
     setFacilities((prev) => {
@@ -93,167 +141,224 @@ export default function AdminFacilitiesPage() {
       f.typecode?.toLowerCase().includes(search.toLowerCase())
     )
     .sort((a, b) => {
-      const av = a[sortBy] ?? '';
-      const bv = b[sortBy] ?? '';
-      const cmp = String(av).localeCompare(String(bv), 'th');
+      const cmp = compareValues(a[sortBy], b[sortBy]);
       return sortDir === 'asc' ? cmp : -cmp;
     });
 
-  const SortIcon = ({ col }) => {
-    if (sortBy !== col) return <ChevronDown className="w-3 h-3 opacity-30" />;
-    return sortDir === 'asc' ? (
-      <ChevronUp className="w-3 h-3 text-sky-400" />
-    ) : (
-      <ChevronDown className="w-3 h-3 text-sky-400" />
-    );
-  };
+  const viewButton = (key, label, Icon) => (
+    <button
+      type="button"
+      onClick={() => setActiveTab(key)}
+      aria-pressed={activeTab === key}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors ${
+        activeTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+      }`}
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {label}
+    </button>
+  );
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
-      {user?.role !== 'admin' && <Navbar user={user} />}
+    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 lg:px-8">
+      <AdminPageHeader
+        icon={Building2}
+        title="จัดการหน่วยบริการ"
+        description="เพิ่ม แก้ไข ลบข้อมูลหน่วยบริการสาธารณสุข"
+        actions={(
+          <>
+            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600">
+              <span className="font-semibold tabular-nums text-slate-900">{facilities.length}</span>
+              หน่วยบริการ
+            </span>
+            <button
+              type="button"
+              onClick={loadFacilities}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              title="รีเฟรช"
+              aria-label="รีเฟรช"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ open: true, facility: null })}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />เพิ่มหน่วยบริการ
+            </button>
+          </>
+        )}
+      />
 
-      <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="flex-1">
-            <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-emerald-600" />
-              จัดการหน่วยบริการ
-            </h1>
-            <p className="text-sm text-slate-500 mt-0.5">เพิ่ม แก้ไข ลบข้อมูลหน่วยบริการสาธารณสุข</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-100">
-              <Building2 className="w-4 h-4 text-emerald-600" />
-              <span className="text-sm font-semibold text-emerald-600">{facilities.length}</span>
-              <span className="text-xs text-slate-600">หน่วยบริการ</span>
-            </div>
-            <button onClick={loadFacilities} className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-all shadow-sm" title="รีเฟรช">
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ค้นหาชื่อ, อำเภอ, ตำบล..."
+            aria-label="ค้นหาหน่วยบริการ"
+            className={`${INPUT_CLASS} pl-9 pr-10`}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+              title="ล้างคำค้น"
+              aria-label="ล้างคำค้น"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button onClick={() => setModal({ open: true, facility: null })} className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-emerald-500">
-              <Plus className="w-4 h-4" />เพิ่มหน่วยบริการ
-            </button>
-          </div>
+          )}
         </div>
+        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="มุมมอง">
+          {viewButton('table', 'ตาราง', Table2)}
+          {viewButton('map', 'แผนที่', MapIcon)}
+        </div>
+        {search && (
+          <span className="text-sm text-slate-500 tabular-nums">แสดง {filtered.length} / {facilities.length} รายการ</span>
+        )}
       </div>
 
-      <div className="flex-1 px-6 py-6 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อ, อำเภอ, ตำบล..." className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all text-sm shadow-sm" />
-            {search && <button onClick={() => setSearch('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800"><X className="w-3.5 h-3.5" /></button>}
-          </div>
-          <div className="flex items-center bg-white rounded-xl p-1 border border-slate-200 shadow-sm">
-            <button
-              onClick={() => setActiveTab('table')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'table'
-                  ? 'bg-sky-600 text-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              ตาราง
-            </button>
-            <button
-              onClick={() => setActiveTab('map')}
-              className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'map'
-                  ? 'bg-sky-600 text-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              แผนที่
-            </button>
-          </div>
-          {search && <span className="text-xs text-slate-500">แสดง {filtered.length} / {facilities.length} รายการ</span>}
-        </div>
-
-        {activeTab === 'table' && (
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            {loading ? (
-              <div className="flex items-center justify-center py-20"><div className="w-10 h-10 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" /></div>
-            ) : filtered.length === 0 ? (
-              <div className="flex flex-col items-center py-20 gap-3 text-slate-400"><Heart className="w-10 h-10" /><p>ยังไม่มีข้อมูล</p></div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50">
-                      {[{ key: 'id', label: '#' }, { key: 'name', label: 'ชื่อหน่วยบริการ' }, { key: 'typecode', label: 'ประเภท' }, { key: 'district_name', label: 'อำเภอ' }, { key: 'tambon', label: 'ตำบล' }, { key: 'lat', label: 'พิกัด' }, { key: 'is_active', label: 'สถานะ' }].map(({ key, label }) => (
-                        <th key={key} onClick={() => toggleSort(key)} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 cursor-pointer hover:text-slate-900 select-none">
-                          <div className="flex items-center gap-1">{label}<SortIcon col={key} /></div>
-                        </th>
-                      ))}
-                      <th className="px-4 py-3 text-center text-xs font-semibold text-slate-500 w-24">จัดการ</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filtered.map((f) => (
-                      <tr key={f.id} className="hover:bg-slate-50 transition-colors group">
-                        <td className="px-4 py-3 text-slate-400 font-mono text-xs">{f.id}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0"><Building2 className="w-3.5 h-3.5 text-white" /></div>
-                            <span className="font-semibold text-slate-900 text-sm">{f.name}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-600 border border-sky-100 text-xs font-medium">{f.typecode}</span></td>
-                        <td className="px-4 py-3 text-slate-600 text-sm">{f.district_name || '-'}</td>
-                        <td className="px-4 py-3 text-slate-600 text-sm">{f.tambon || '-'}</td>
-                        <td className="px-4 py-3"><span className="font-mono text-xs text-slate-500">{parseFloat(f.lat).toFixed(4)}, {parseFloat(f.lon).toFixed(4)}</span></td>
-                        <td className="px-4 py-3">
-                          <span className={`flex items-center gap-1.5 text-xs font-medium ${f.is_active ? 'text-emerald-600' : 'text-red-600'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${f.is_active ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                            {f.is_active ? 'ใช้งาน' : 'ปิด'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-1">
-                            <button onClick={() => setModal({ open: true, facility: f })} className="w-7 h-7 rounded-lg bg-sky-50 hover:bg-sky-100 flex items-center justify-center text-sky-600 border border-sky-100" title="แก้ไข"><Pencil className="w-3.5 h-3.5" /></button>
-                            <button onClick={() => setDeleteConfirm(f)} className="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-600 border border-red-100" title="ลบ"><Trash2 className="w-3.5 h-3.5" /></button>
-                          </div>
-                        </td>
-                      </tr>
+      {activeTab === 'table' && (
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table className="w-full text-sm">
+            <thead>
+              <tr>
+                {COLUMNS.map(({ key, label }) => (
+                  <th
+                    key={key}
+                    scope="col"
+                    aria-sort={sortBy === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(key)}
+                      className="inline-flex items-center gap-1 rounded hover:text-slate-900"
+                    >
+                      {label}
+                      <SortIcon active={sortBy === key} dir={sortDir} />
+                    </button>
+                  </th>
+                ))}
+                <th scope="col" className="w-24 whitespace-nowrap bg-slate-50 px-3 py-2.5 text-right text-xs font-medium text-slate-600">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={`sk-${i}`} className="border-t border-slate-100">
+                    {Array.from({ length: COLUMNS.length + 1 }).map((__, j) => (
+                      <td key={j} className="px-3 py-3">
+                        <div className="h-4 animate-pulse rounded bg-slate-100" />
+                      </td>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
+                  </tr>
+                ))
+              ) : filtered.length === 0 ? (
+                <tr className="border-t border-slate-100">
+                  <td colSpan={COLUMNS.length + 1} className="px-3 py-16 text-center">
+                    <p className="text-sm text-slate-600">{search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล'}</p>
+                    {search ? (
+                      <button type="button" onClick={() => setSearch('')} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        ล้างคำค้น
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => setModal({ open: true, facility: null })} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700">
+                        <Plus className="h-4 w-4" aria-hidden="true" />เพิ่มหน่วยบริการ
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((f) => (
+                  <tr key={f.id} className="border-t border-slate-100 hover:bg-slate-50/70">
+                    <td className="px-3 py-2.5 text-sm tabular-nums text-slate-500">{f.id}</td>
+                    <td className="px-3 py-2.5 text-sm font-medium text-slate-900">{f.name}</td>
+                    <td className="px-3 py-2.5 text-sm text-slate-700">{f.typecode || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-slate-700">{f.district_name || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-slate-700">{f.tambon || '-'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-slate-600">
+                      {f.lat != null && f.lon != null
+                        ? `${parseFloat(f.lat).toFixed(4)}, ${parseFloat(f.lon).toFixed(4)}`
+                        : <span className="text-amber-700">ไม่มีพิกัด</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={`h-2 w-2 rounded-full ${f.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden="true" />
+                        {f.is_active ? 'ใช้งาน' : 'ปิด'}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setModal({ open: true, facility: f })}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                          title="แก้ไข"
+                          aria-label={`แก้ไข ${f.name || ''}`.trim()}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirm(f)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                          title="ลบ"
+                          aria-label={`ลบ ${f.name || ''}`.trim()}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-        {activeTab === 'map' && (
-          <div className="h-[calc(100vh-300px)] min-h-[500px]">
-            <MapView facilities={filtered} showLayers={true} />
-          </div>
-        )}
-      </div>
+      {activeTab === 'map' && (
+        <div className="h-[calc(100vh-260px)] min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <MapView facilities={filtered} showLayers={true} />
+        </div>
+      )}
 
       {modal.open && (
         <AEDModal facility={modal.facility} onClose={() => setModal({ open: false, facility: null })} onSave={handleSave} />
       )}
 
       {deleteConfirm && (
-        <div className="fixed inset-0 z-[3000] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setDeleteConfirm(null)} />
-          <div className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 max-w-sm w-full">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center border border-red-100"><AlertCircle className="w-5 h-5 text-red-500" /></div>
-              <div><h3 className="font-bold text-slate-900">ยืนยันการลบ</h3><p className="text-sm text-slate-500 mt-0.5">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="facility-delete-title">
+          <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={() => setDeleteConfirm(null)} />
+          <div className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <h3 id="facility-delete-title" className="text-lg font-semibold text-slate-900">ยืนยันการลบ</h3>
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="ปิด">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
-            <p className="text-sm text-slate-600 mb-6 p-3 rounded-xl bg-slate-50 border border-slate-200">คุณต้องการลบ &quot;<strong>{deleteConfirm.name}</strong>&quot; ใช่ไหม?</p>
-            <div className="flex gap-3">
-              <button onClick={() => setDeleteConfirm(null)} className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 border border-slate-200">ยกเลิก</button>
-              <button onClick={() => handleDelete(deleteConfirm.id)} className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-500 hover:bg-red-600 text-white">ลบข้อมูล</button>
+            <div className="space-y-2 px-5 py-4">
+              <p className="text-sm text-slate-700">คุณต้องการลบ &quot;<strong className="font-semibold text-slate-900">{deleteConfirm.name}</strong>&quot; ใช่ไหม?</p>
+              <p className="text-sm text-slate-500">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">ยกเลิก</button>
+              <button type="button" onClick={() => handleDelete(deleteConfirm.id)} className="inline-flex min-h-10 items-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700">ลบข้อมูล</button>
             </div>
           </div>
         </div>
       )}
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-[4000] flex items-center gap-3 rounded-2xl border bg-white px-5 py-3.5 text-sm font-medium shadow-xl ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
-          {toast.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+        <div role="status" className={`fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm font-medium shadow-lg ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
+          {toast.type === 'success' ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : <AlertCircle className="h-4 w-4" aria-hidden="true" />}
           {toast.message}
         </div>
       )}

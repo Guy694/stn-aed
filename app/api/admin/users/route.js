@@ -5,6 +5,7 @@ import { query } from '@/app/lib/db';
 import { requireAdmin } from '@/app/lib/auth-guards';
 import { writeAuditLog } from '@/app/lib/audit-log';
 import { ALL_MODULE_PERMISSION_KEYS } from '@/app/lib/modules';
+import { ensureRegistrationRequestTable } from '@/app/lib/registration-requests';
 import {
   ensureModulePermissionTable,
   getUserModulePermissions,
@@ -17,11 +18,29 @@ export async function GET() {
 
   try {
     await ensureModulePermissionTable();
+    await ensureRegistrationRequestTable();
 
     const users = await query(
-      `SELECT id, username, full_name, role
-       FROM users
-       ORDER BY role DESC, id ASC`,
+      `SELECT
+         u.id,
+         u.username,
+         u.full_name,
+         u.role,
+         registration.facility_name,
+         registration.position_name,
+         registration.source AS registration_source
+       FROM users u
+       LEFT JOIN (
+         SELECT current_registration.user_id, current_registration.facility_name, current_registration.position_name, current_registration.source
+         FROM staff_registration_requests current_registration
+         INNER JOIN (
+           SELECT user_id, MAX(id) AS latest_id
+           FROM staff_registration_requests
+           WHERE user_id IS NOT NULL AND status = 'approved'
+           GROUP BY user_id
+         ) latest_registration ON latest_registration.latest_id = current_registration.id
+       ) registration ON registration.user_id = u.id
+       ORDER BY u.role DESC, u.id ASC`,
     );
 
     const withPermissions = await Promise.all(

@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { X, Stethoscope, AlertCircle } from 'lucide-react';
+import { X, AlertCircle, MapPin } from 'lucide-react';
 
 import { apiFetch } from '@/app/lib/client-api';
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
@@ -69,6 +69,45 @@ const EMPTY_FORM = {
   status: true,
 };
 
+const INPUT_CLASS =
+  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+const LABEL_CLASS = 'mb-1.5 block text-sm font-medium text-slate-700';
+const CHECKBOX_CLASS = 'h-4 w-4 rounded border-slate-300 accent-sky-600';
+
+function Section({ title, description, children }) {
+  return (
+    <section className="space-y-3 border-t border-slate-100 pt-5 first:border-t-0 first:pt-0">
+      <div>
+        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+        {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Field({ id, label, required, help, children }) {
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL_CLASS}>
+        {label}
+        {required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}
+      </label>
+      {children}
+      {help && <p className="mt-1 text-sm text-slate-500">{help}</p>}
+    </div>
+  );
+}
+
+function Check({ id, checked, onChange, label }) {
+  return (
+    <label htmlFor={id} className="inline-flex min-h-10 cursor-pointer items-center gap-2.5">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={CHECKBOX_CLASS} />
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+    </label>
+  );
+}
+
 export default function DentalModal({ dental, onClose, onSave }) {
   const isEdit = !!dental?.id;
   const [form, setForm] = useState(() => createFormState(dental));
@@ -77,6 +116,12 @@ export default function DentalModal({ dental, onClose, onSave }) {
   const [error, setError] = useState('');
 
   const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleMapPick = (lat, lng) => {
     setForm((prev) => ({
@@ -166,173 +211,133 @@ export default function DentalModal({ dental, onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="dental-modal-title">
+      <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-violet-600 flex items-center justify-center">
-              <Stethoscope className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <h2 className="font-bold text-slate-900">{isEdit ? 'แก้ไขข้อมูลทันตกรรม' : 'เพิ่มหน่วยทันตกรรม'}</h2>
-              <p className="text-xs text-slate-500">{isEdit ? `แก้ไข #${dental.id}` : 'เพิ่มข้อมูลใหม่'}</p>
-            </div>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="dental-modal-title" className="text-lg font-semibold text-slate-900">{isEdit ? 'แก้ไขข้อมูลทันตกรรม' : 'เพิ่มหน่วยทันตกรรม'}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">{isEdit ? `แก้ไข #${dental.id}` : 'เพิ่มข้อมูลใหม่'}</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-all">
-            <X className="w-4 h-4 text-slate-600" />
+          <button type="button" onClick={onClose} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="ปิด" title="ปิด">
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <form id="dental-form" onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto px-5 py-5" noValidate>
           {error && (
-            <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />{error}
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />{error}
             </div>
           )}
 
-          {/* Section: ข้อมูลพื้นฐาน */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">ข้อมูลหน่วยบริการ</legend>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">ชื่อหน่วยบริการ <span className="text-red-500">*</span></label>
-                <input type="text" value={form.facility_name} onChange={(e) => set('facility_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="เช่น รพ.สต.บ้านควน" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">อำเภอ</label>
-                  <input type="text" value={form.district_name} onChange={(e) => set('district_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="เช่น เมืองสตูล" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ตำบล</label>
-                  <input type="text" value={form.tambon_name} onChange={(e) => set('tambon_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="เช่น พิมาน" />
-                </div>
-              </div>
+          <Section title="ข้อมูลหน่วยบริการ">
+            <Field id="dental-facility_name" label="ชื่อหน่วยบริการ" required>
+              <input id="dental-facility_name" type="text" value={form.facility_name} onChange={(e) => set('facility_name', e.target.value)} className={INPUT_CLASS} placeholder="เช่น รพ.สต.บ้านควน" />
+            </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field id="dental-district_name" label="อำเภอ">
+                <input id="dental-district_name" type="text" value={form.district_name} onChange={(e) => set('district_name', e.target.value)} className={INPUT_CLASS} placeholder="เช่น เมืองสตูล" />
+              </Field>
+              <Field id="dental-tambon_name" label="ตำบล">
+                <input id="dental-tambon_name" type="text" value={form.tambon_name} onChange={(e) => set('tambon_name', e.target.value)} className={INPUT_CLASS} placeholder="เช่น พิมาน" />
+              </Field>
             </div>
-          </fieldset>
+          </Section>
 
-          {/* Section: เก้าอี้ทันตกรรม */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">เก้าอี้ทันตกรรม</legend>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Section title="เก้าอี้ทันตกรรม" description="จำนวนเก้าอี้ทั้งหมด และแยกตามสภาพ">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { field: 'dental_unit_count', label: 'ทั้งหมด' },
                 { field: 'ready_unit_count', label: 'พร้อมใช้' },
                 { field: 'repair_unit_count', label: 'ซ่อม' },
                 { field: 'broken_unit_count', label: 'เสีย' },
               ].map(({ field, label }) => (
-                <div key={field}>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">{label}</label>
-                  <input type="number" min="0" value={form[field]} onChange={(e) => set(field, e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="0" />
-                </div>
+                <Field key={field} id={`dental-${field}`} label={label}>
+                  <input id={`dental-${field}`} type="number" inputMode="numeric" min="0" value={form[field]} onChange={(e) => set(field, e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="0" />
+                </Field>
               ))}
             </div>
-          </fieldset>
+          </Section>
 
-          {/* Section: บุคลากร */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">บุคลากร</legend>
-            <div className="space-y-3">
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" checked={form.fixed_dental_staff} onChange={(e) => set('fixed_dental_staff', e.target.checked)} className="w-4 h-4 rounded accent-violet-600" />
-                <span className="text-sm text-slate-700 font-medium">มีทันตบุคลากรประจำ</span>
-              </label>
-              {form.fixed_dental_staff && (
-                <div className="grid grid-cols-2 gap-3 ml-6">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">จำนวนบุคลากรประจำ</label>
-                    <input type="number" min="0" value={form.fixed_dental_staff_count} onChange={(e) => set('fixed_dental_staff_count', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="0" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">ชื่อบุคลากรประจำ</label>
-                    <input type="text" value={form.fixed_dental_staff_names} onChange={(e) => set('fixed_dental_staff_names', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="ชื่อ-นามสกุล" />
-                  </div>
-                </div>
-              )}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">ตารางบุคลากรหมุนเวียน</label>
-                <input type="text" value={form.rotating_dental_staff_schedule} onChange={(e) => set('rotating_dental_staff_schedule', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="เช่น สัปดาห์ที่ 1,3 ของเดือน" />
+          <Section title="บุคลากร">
+            <Check id="dental-fixed_dental_staff" checked={form.fixed_dental_staff} onChange={(v) => set('fixed_dental_staff', v)} label="มีทันตบุคลากรประจำ" />
+            {form.fixed_dental_staff && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field id="dental-fixed_dental_staff_count" label="จำนวนบุคลากรประจำ">
+                  <input id="dental-fixed_dental_staff_count" type="number" inputMode="numeric" min="0" value={form.fixed_dental_staff_count} onChange={(e) => set('fixed_dental_staff_count', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="0" />
+                </Field>
+                <Field id="dental-fixed_dental_staff_names" label="ชื่อบุคลากรประจำ">
+                  <input id="dental-fixed_dental_staff_names" type="text" value={form.fixed_dental_staff_names} onChange={(e) => set('fixed_dental_staff_names', e.target.value)} className={INPUT_CLASS} placeholder="ชื่อ-นามสกุล" />
+                </Field>
               </div>
-            </div>
-          </fieldset>
+            )}
+            <Field id="dental-rotating_dental_staff_schedule" label="ตารางบุคลากรหมุนเวียน">
+              <input id="dental-rotating_dental_staff_schedule" type="text" value={form.rotating_dental_staff_schedule} onChange={(e) => set('rotating_dental_staff_schedule', e.target.value)} className={INPUT_CLASS} placeholder="เช่น สัปดาห์ที่ 1,3 ของเดือน" />
+            </Field>
+          </Section>
 
-          {/* Section: การให้บริการ */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">การให้บริการ</legend>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">วันให้บริการ</label>
-                <input type="text" value={form.service_days} onChange={(e) => set('service_days', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="เช่น จ-ศ, อังคาร-พฤหัสบดี" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">ประเภทบริการ</label>
-                <input type="text" value={form.dental_services} onChange={(e) => set('dental_services', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="เช่น อุด, ถอน, ขูดหินปูน" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">เฉลี่ยผู้ป่วย/วัน</label>
-                  <input type="number" min="0" value={form.avg_patients_per_day} onChange={(e) => set('avg_patients_per_day', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="0" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">เฉลี่ยผู้ป่วย/เดือน</label>
-                  <input type="number" min="0" value={form.avg_patients_per_month} onChange={(e) => set('avg_patients_per_month', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500" placeholder="0" />
-                </div>
-              </div>
+          <Section title="การให้บริการ">
+            <Field id="dental-service_days" label="วันให้บริการ">
+              <input id="dental-service_days" type="text" value={form.service_days} onChange={(e) => set('service_days', e.target.value)} className={INPUT_CLASS} placeholder="เช่น จ-ศ, อังคาร-พฤหัสบดี" />
+            </Field>
+            <Field id="dental-dental_services" label="ประเภทบริการ">
+              <input id="dental-dental_services" type="text" value={form.dental_services} onChange={(e) => set('dental_services', e.target.value)} className={INPUT_CLASS} placeholder="เช่น อุด, ถอน, ขูดหินปูน" />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="dental-avg_patients_per_day" label="เฉลี่ยผู้ป่วย/วัน">
+                <input id="dental-avg_patients_per_day" type="number" inputMode="numeric" min="0" value={form.avg_patients_per_day} onChange={(e) => set('avg_patients_per_day', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="0" />
+              </Field>
+              <Field id="dental-avg_patients_per_month" label="เฉลี่ยผู้ป่วย/เดือน">
+                <input id="dental-avg_patients_per_month" type="number" inputMode="numeric" min="0" value={form.avg_patients_per_month} onChange={(e) => set('avg_patients_per_month', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="0" />
+              </Field>
             </div>
-          </fieldset>
+          </Section>
 
-          {/* Section: พิกัดและสถานะ */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">พิกัดและสถานะ</legend>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-slate-700">ปักหมุดจากแผนที่</span>
-                <button
-                  type="button"
-                  onClick={() => setPicking((prev) => !prev)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all border ${
-                    picking
-                      ? 'bg-violet-50 text-violet-600 border-violet-200'
-                      : 'bg-white text-slate-600 hover:text-slate-900 border-slate-200'
-                  }`}
-                >
-                  {picking ? 'กำลังเลือก...' : 'คลิกจากแผนที่'}
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Latitude</label>
-                  <input type="number" step="any" value={form.lat} onChange={(e) => set('lat', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 font-mono" placeholder="6.xxxxxx" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Longitude</label>
-                  <input type="number" step="any" value={form.lon} onChange={(e) => set('lon', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 font-mono" placeholder="100.xxxxxx" />
-                </div>
-              </div>
-              <div className="h-56 rounded-xl overflow-hidden border border-slate-200">
-                <MapView
-                  dentalPoints={previewDentalPoints}
-                  pickCoords={picking}
-                  onPickCoords={handleMapPick}
-                />
-              </div>
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" checked={form.status} onChange={(e) => set('status', e.target.checked)} className="w-4 h-4 rounded accent-violet-600" />
-                <span className="text-sm text-slate-700 font-medium">เปิดใช้งาน</span>
-              </label>
+          <Section title="พิกัดและสถานะ" description="พิมพ์พิกัด หรือกดปุ่มแล้วคลิกตำแหน่งบนแผนที่">
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="dental-lat" label="Latitude">
+                <input id="dental-lat" type="number" step="any" inputMode="decimal" value={form.lat} onChange={(e) => set('lat', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="6.xxxxxx" />
+              </Field>
+              <Field id="dental-lon" label="Longitude">
+                <input id="dental-lon" type="number" step="any" inputMode="decimal" value={form.lon} onChange={(e) => set('lon', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="100.xxxxxx" />
+              </Field>
             </div>
-          </fieldset>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-slate-700">ปักหมุดจากแผนที่</span>
+              <button
+                type="button"
+                onClick={() => setPicking((prev) => !prev)}
+                aria-pressed={picking}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-medium ${
+                  picking
+                    ? 'border-sky-200 bg-sky-50 text-sky-700'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+                {picking ? 'กำลังเลือก...' : 'คลิกจากแผนที่'}
+              </button>
+            </div>
+            <div className="h-56 overflow-hidden rounded-xl border border-slate-200">
+              <MapView
+                dentalPoints={previewDentalPoints}
+                pickCoords={picking}
+                onPickCoords={handleMapPick}
+              />
+            </div>
+            <Check id="dental-status" checked={form.status} onChange={(v) => set('status', v)} label="เปิดใช้งาน" />
+          </Section>
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 shrink-0">
-          <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 border border-slate-200 transition-all">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
+          <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
             ยกเลิก
           </button>
-          <button onClick={handleSubmit} disabled={saving} className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-60 transition-all shadow-sm">
+          <button type="submit" form="dental-form" disabled={saving} className="inline-flex min-h-10 items-center rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">
             {saving ? 'กำลังบันทึก...' : isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มข้อมูล'}
           </button>
         </div>

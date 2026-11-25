@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { X, RadioTower, AlertCircle } from 'lucide-react';
+import { X, AlertCircle, MapPin } from 'lucide-react';
 
 import { apiFetch } from '@/app/lib/client-api';
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
@@ -113,6 +113,55 @@ function isWorking(value) {
   return value === 'working';
 }
 
+const INPUT_CLASS =
+  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+const LABEL_CLASS = 'mb-1.5 block text-sm font-medium text-slate-700';
+const CHECKBOX_CLASS = 'h-4 w-4 rounded border-slate-300 accent-sky-600';
+
+const STATUS_DOT = {
+  working: 'bg-emerald-500',
+  broken: 'bg-amber-500',
+  missing: 'bg-red-500',
+  unknown: 'bg-slate-300',
+};
+
+function Section({ title, description, aside, children }) {
+  return (
+    <section className="space-y-3 border-t border-slate-100 pt-5 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+          {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+        </div>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Field({ id, label, required, help, children }) {
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL_CLASS}>
+        {label}
+        {required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}
+      </label>
+      {children}
+      {help && <p className="mt-1 text-sm text-slate-500">{help}</p>}
+    </div>
+  );
+}
+
+function Check({ id, checked, onChange, label }) {
+  return (
+    <label htmlFor={id} className="inline-flex min-h-10 cursor-pointer items-center gap-2.5">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={CHECKBOX_CLASS} />
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+    </label>
+  );
+}
+
 export default function HealthStationModal({ station, onClose, onSave }) {
   const isEdit = !!station?.id;
   const [form, setForm] = useState(() => createFormState(station));
@@ -121,6 +170,12 @@ export default function HealthStationModal({ station, onClose, onSave }) {
   const [error, setError] = useState('');
 
   const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleMapPick = (lat, lng) => {
     setForm((prev) => ({
@@ -257,194 +312,170 @@ export default function HealthStationModal({ station, onClose, onSave }) {
     { field: 'internet_status', label: 'Internet SIM หรือ Wi-Fi' },
   ];
 
+  const workingCount = equipmentItems.filter(({ field }) => isWorking(form[field])).length;
+
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="hs-modal-title">
+      <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center">
-              <RadioTower className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <h2 className="font-bold text-slate-900">{isEdit ? 'แก้ไข Health Station' : 'เพิ่ม Health Station'}</h2>
-              <p className="text-xs text-slate-500">{isEdit ? `แก้ไข #${station.id}` : 'เพิ่มสถานีใหม่'}</p>
-            </div>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="hs-modal-title" className="text-lg font-semibold text-slate-900">{isEdit ? 'แก้ไข Health Station' : 'เพิ่ม Health Station'}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">{isEdit ? `แก้ไข #${station.id}` : 'เพิ่มสถานีใหม่'}</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-all">
-            <X className="w-4 h-4 text-slate-600" />
+          <button type="button" onClick={onClose} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="ปิด" title="ปิด">
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <form id="hs-form" onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto px-5 py-5" noValidate>
           {error && (
-            <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />{error}
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />{error}
             </div>
           )}
 
-          {/* ข้อมูลพื้นฐาน */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">ข้อมูลสถานี</legend>
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">รหัสหน่วยบริการ</label>
-                  <input type="text" value={form.facility_code} onChange={(e) => set('facility_code', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น 09604" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ประเภทหน่วยบริการ</label>
-                  <input type="text" value={form.service_unit_type} onChange={(e) => set('service_unit_type', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น รพ.สต." />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">ชื่อสถานี <span className="text-red-500">*</span></label>
-                <input type="text" value={form.station_name} onChange={(e) => set('station_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น Health Station บ้านโต๊ะสลา" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">อำเภอ</label>
-                  <input type="text" value={form.district_name} onChange={(e) => set('district_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น เมืองสตูล" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ตำบล</label>
-                  <input type="text" value={form.tambon_name} onChange={(e) => set('tambon_name', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น พิมาน" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">พื้นที่เป้าหมาย</label>
-                  <input type="text" value={form.target_area} onChange={(e) => set('target_area', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น หมู่ 1-3" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ประเภทสถานี</label>
-                  <select value={form.station_type} onChange={(e) => set('station_type', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white">
-                    <option value="community">สถานีชุมชน</option>
-                    <option value="rphst">รพ.สต.</option>
+          {/* 1. ข้อมูลสถานี */}
+          <Section title="ข้อมูลสถานี">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field id="hs-facility_code" label="รหัสหน่วยบริการ">
+                <input id="hs-facility_code" type="text" value={form.facility_code} onChange={(e) => set('facility_code', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="เช่น 09604" />
+              </Field>
+              <Field id="hs-service_unit_type" label="ประเภทหน่วยบริการ">
+                <input id="hs-service_unit_type" type="text" value={form.service_unit_type} onChange={(e) => set('service_unit_type', e.target.value)} className={INPUT_CLASS} placeholder="เช่น รพ.สต." />
+              </Field>
+            </div>
+            <Field id="hs-station_name" label="ชื่อสถานี" required>
+              <input id="hs-station_name" type="text" value={form.station_name} onChange={(e) => set('station_name', e.target.value)} className={INPUT_CLASS} placeholder="เช่น Health Station บ้านโต๊ะสลา" />
+            </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field id="hs-district_name" label="อำเภอ">
+                <input id="hs-district_name" type="text" value={form.district_name} onChange={(e) => set('district_name', e.target.value)} className={INPUT_CLASS} placeholder="เช่น เมืองสตูล" />
+              </Field>
+              <Field id="hs-tambon_name" label="ตำบล">
+                <input id="hs-tambon_name" type="text" value={form.tambon_name} onChange={(e) => set('tambon_name', e.target.value)} className={INPUT_CLASS} placeholder="เช่น พิมาน" />
+              </Field>
+              <Field id="hs-target_area" label="พื้นที่เป้าหมาย">
+                <input id="hs-target_area" type="text" value={form.target_area} onChange={(e) => set('target_area', e.target.value)} className={INPUT_CLASS} placeholder="เช่น หมู่ 1-3" />
+              </Field>
+              <Field id="hs-station_type" label="ประเภทสถานี">
+                <select id="hs-station_type" value={form.station_type} onChange={(e) => set('station_type', e.target.value)} className={INPUT_CLASS}>
+                  <option value="community">สถานีชุมชน</option>
+                  <option value="rphst">รพ.สต.</option>
+                </select>
+              </Field>
+            </div>
+            <Check id="hs-is_pilot" checked={form.is_pilot} onChange={(v) => set('is_pilot', v)} label="หน่วยนำร่อง" />
+          </Section>
+
+          {/* 2. เครื่องมือและอุปกรณ์ */}
+          <Section
+            title="เครื่องมือและอุปกรณ์"
+            description="เลือกสภาพของอุปกรณ์แต่ละรายการ"
+            aside={(
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-sm text-slate-700">
+                ใช้งานได้ <span className="font-semibold tabular-nums">{workingCount}/{equipmentItems.length}</span>
+              </span>
+            )}
+          >
+            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {equipmentItems.map(({ field, label }) => (
+                <div key={field} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                  <label htmlFor={`hs-${field}`} className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
+                    <span className={`h-2 w-2 flex-none rounded-full ${STATUS_DOT[form[field]] || STATUS_DOT.unknown}`} aria-hidden="true" />
+                    {label}
+                  </label>
+                  <select id={`hs-${field}`} value={form[field]} onChange={(e) => set(field, e.target.value)} className={`${INPUT_CLASS} sm:w-48 sm:flex-none`}>
+                    {statusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
                   </select>
                 </div>
-              </div>
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" checked={form.is_pilot} onChange={(e) => set('is_pilot', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
-                <span className="text-sm text-slate-700 font-medium">หน่วยนำร่อง</span>
-              </label>
+              ))}
             </div>
-          </fieldset>
+            <div className="flex flex-wrap gap-x-6">
+              <Check id="hs-portable_equipment" checked={form.portable_equipment} onChange={(v) => set('portable_equipment', v)} label="มีอุปกรณ์แบบพกพา" />
+              <Check id="hs-has_educational_materials" checked={form.has_educational_materials} onChange={(v) => set('has_educational_materials', v)} label="มีสื่อสุขศึกษา" />
+            </div>
+          </Section>
 
-          {/* เครื่องมือและอุปกรณ์ */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">เครื่องมือและอุปกรณ์</legend>
-            <div className="space-y-2">
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" checked={form.portable_equipment} onChange={(e) => set('portable_equipment', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
-                <span className="text-sm text-slate-700 font-medium">มีอุปกรณ์แบบพกพา</span>
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {equipmentItems.map(({ field, label }) => (
-                  <label key={field} className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">{label}</span>
-                    <select value={form[field]} onChange={(e) => set(field, e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white">
-                      {statusOptions.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-              <label className="flex items-center gap-2.5 cursor-pointer pt-1">
-                <input type="checkbox" checked={form.has_educational_materials} onChange={(e) => set('has_educational_materials', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
-                <span className="text-sm text-slate-700 font-medium">มีสื่อสุขศึกษา</span>
-              </label>
+          {/* 3. การให้บริการ */}
+          <Section title="การให้บริการ">
+            <Check id="hs-is_open" checked={form.is_open} onChange={(v) => set('is_open', v)} label="เปิดให้บริการ" />
+            <Field id="hs-open_hours" label="เวลาทำการ">
+              <input id="hs-open_hours" type="text" value={form.open_hours} onChange={(e) => set('open_hours', e.target.value)} className={INPUT_CLASS} placeholder="เช่น 08:00-16:00 จ-ศ" />
+            </Field>
+            <div>
+              <Check id="hs-has_aom_assigned" checked={form.has_aom_assigned} onChange={(v) => set('has_aom_assigned', v)} label="มี AOM (อาสาสมัครสาธารณสุข) รับผิดชอบ" />
+              {form.has_aom_assigned && (
+                <div className="mt-2">
+                  <Field id="hs-aom_schedule" label="ตารางปฏิบัติงาน AOM">
+                    <input id="hs-aom_schedule" type="text" value={form.aom_schedule} onChange={(e) => set('aom_schedule', e.target.value)} className={INPUT_CLASS} placeholder="ตารางปฏิบัติงาน AOM" />
+                  </Field>
+                </div>
+              )}
             </div>
-          </fieldset>
+          </Section>
 
-          {/* การให้บริการ */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">การให้บริการ</legend>
-            <div className="space-y-3">
-              <div className="flex items-center gap-4">
-                <label className="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" checked={form.is_open} onChange={(e) => set('is_open', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
-                  <span className="text-sm text-slate-700 font-medium">เปิดให้บริการ</span>
-                </label>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">เวลาทำการ</label>
-                <input type="text" value={form.open_hours} onChange={(e) => set('open_hours', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น 08:00-16:00 จ-ศ" />
-              </div>
-              <div>
-                <label className="flex items-center gap-2.5 cursor-pointer mb-2">
-                  <input type="checkbox" checked={form.has_aom_assigned} onChange={(e) => set('has_aom_assigned', e.target.checked)} className="w-4 h-4 rounded accent-teal-600" />
-                  <span className="text-sm text-slate-700 font-medium">มี AOM (อาสาสมัครสาธารณสุข) รับผิดชอบ</span>
-                </label>
-                {form.has_aom_assigned && (
-                  <input type="text" value={form.aom_schedule} onChange={(e) => set('aom_schedule', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 ml-6" placeholder="ตารางปฏิบัติงาน AOM" />
-                )}
-              </div>
+          {/* 4. พิกัด */}
+          <Section title="พิกัด" description="พิมพ์พิกัด หรือกดปุ่มแล้วคลิกตำแหน่งบนแผนที่">
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="hs-lat" label="Latitude">
+                <input id="hs-lat" type="number" step="any" inputMode="decimal" value={form.lat} onChange={(e) => set('lat', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="6.xxxxxx" />
+              </Field>
+              <Field id="hs-lon" label="Longitude">
+                <input id="hs-lon" type="number" step="any" inputMode="decimal" value={form.lon} onChange={(e) => set('lon', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} placeholder="100.xxxxxx" />
+              </Field>
             </div>
-          </fieldset>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-slate-700">ปักหมุดจากแผนที่</span>
+              <button
+                type="button"
+                onClick={() => setPicking((prev) => !prev)}
+                aria-pressed={picking}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-medium ${
+                  picking
+                    ? 'border-sky-200 bg-sky-50 text-sky-700'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+                {picking ? 'กำลังเลือก...' : 'คลิกจากแผนที่'}
+              </button>
+            </div>
+            <div className="h-56 overflow-hidden rounded-xl border border-slate-200">
+              <MapView
+                healthStations={previewHealthStations}
+                pickCoords={picking}
+                onPickCoords={handleMapPick}
+              />
+            </div>
+          </Section>
 
-          {/* พิกัดและหมายเหตุ */}
-          <fieldset>
-            <legend className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">พิกัดและหมายเหตุ</legend>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-slate-700">ปักหมุดจากแผนที่</span>
-                <button
-                  type="button"
-                  onClick={() => setPicking((prev) => !prev)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all border ${
-                    picking
-                      ? 'bg-teal-50 text-teal-600 border-teal-200'
-                      : 'bg-white text-slate-600 hover:text-slate-900 border-slate-200'
-                  }`}
-                >
-                  {picking ? 'กำลังเลือก...' : 'คลิกจากแผนที่'}
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Latitude</label>
-                  <input type="number" step="any" value={form.lat} onChange={(e) => set('lat', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 font-mono" placeholder="6.xxxxxx" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Longitude</label>
-                  <input type="number" step="any" value={form.lon} onChange={(e) => set('lon', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 font-mono" placeholder="100.xxxxxx" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">ผู้สำรวจ</label>
-                  <input type="text" value={form.surveyor} onChange={(e) => set('surveyor', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="ชื่อผู้สำรวจ" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">วันที่สำรวจ</label>
-                  <input type="text" value={form.surveyed_at} onChange={(e) => set('surveyed_at', e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500" placeholder="เช่น 15/06/2569" />
-                </div>
-              </div>
-              <div className="h-56 rounded-xl overflow-hidden border border-slate-200">
-                <MapView
-                  healthStations={previewHealthStations}
-                  pickCoords={picking}
-                  onPickCoords={handleMapPick}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ</label>
-                <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={2} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 resize-none" placeholder="ข้อมูลเพิ่มเติม..." />
-              </div>
+          {/* 5. การสำรวจและหมายเหตุ */}
+          <Section title="การสำรวจและหมายเหตุ">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field id="hs-surveyor" label="ผู้สำรวจ">
+                <input id="hs-surveyor" type="text" value={form.surveyor} onChange={(e) => set('surveyor', e.target.value)} className={INPUT_CLASS} placeholder="ชื่อผู้สำรวจ" />
+              </Field>
+              <Field id="hs-surveyed_at" label="วันที่สำรวจ">
+                <input id="hs-surveyed_at" type="text" value={form.surveyed_at} onChange={(e) => set('surveyed_at', e.target.value)} className={INPUT_CLASS} placeholder="เช่น 15/06/2569" />
+              </Field>
             </div>
-          </fieldset>
+            <Field id="hs-notes" label="หมายเหตุ">
+              <textarea id="hs-notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={3} className={`${INPUT_CLASS} resize-y py-2`} placeholder="ข้อมูลเพิ่มเติม..." />
+            </Field>
+          </Section>
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 shrink-0">
-          <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 border border-slate-200 transition-all">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
+          <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
             ยกเลิก
           </button>
-          <button onClick={handleSubmit} disabled={saving} className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-teal-500 to-cyan-600 text-white hover:from-teal-400 hover:to-cyan-500 disabled:opacity-60 transition-all shadow-md">
+          <button type="submit" form="hs-form" disabled={saving} className="inline-flex min-h-10 items-center rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">
             {saving ? 'กำลังบันทึก...' : isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มสถานี'}
           </button>
         </div>

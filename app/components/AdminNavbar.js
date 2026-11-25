@@ -20,6 +20,7 @@ function getAdminContext(pathname, searchParams) {
   if (pathname.startsWith('/admin/health-stations')) return { title: 'จัดการจุดบริการ', section: 'โมดูล Health Station' };
   if (pathname.startsWith('/admin/facilities')) return { title: 'จัดการหน่วยบริการ', section: 'ข้อมูลพื้นฐาน' };
   if (pathname.startsWith('/admin/users')) return { title: 'สิทธิผู้ใช้งาน', section: 'ผู้ดูแลระบบ' };
+  if (pathname.startsWith('/admin/settings')) return { title: 'ตั้งค่าการเข้าสู่ระบบ', section: 'ผู้ดูแลระบบ' };
   if (pathname.startsWith('/admin/audit')) return { title: 'Audit Logs', section: 'ความปลอดภัย' };
   return { title: 'ระบบจัดการข้อมูลสุขภาพ สตูล', section: 'Admin' };
 }

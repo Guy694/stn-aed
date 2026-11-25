@@ -3,6 +3,9 @@ import { query } from '@/app/lib/db';
 import { checkRateLimit, rateLimitResponse } from '@/app/lib/rate-limit';
 import { recordRateLimitEvent } from '@/app/lib/security-events';
 import { extractClientIp, toNetworkSegment } from '@/app/lib/visit-logs';
+import { forbiddenResponse, unauthorizedResponse } from '@/app/lib/auth-guards';
+import { getUserModulePermissions } from '@/app/lib/module-permissions';
+import { getSession } from '@/app/lib/session';
 
 const REPORT_TYPE_LABELS = {
   damaged:     'เครื่องชำรุด/เสียหาย',
@@ -76,8 +79,16 @@ function formatAedReportMessage({
   ].filter(Boolean).join('\n');
 }
 
-// POST /api/aed/[id]/report — public endpoint (no auth required)
+// POST /api/aed/[id]/report — staff only: reporting a machine's status is done
+// by signed-in staff (my_reports or manage_aed), not by the public.
 export async function POST(request, { params }) {
+  const session = await getSession();
+  if (!session) return unauthorizedResponse();
+  if (session.role !== 'admin') {
+    const permissions = await getUserModulePermissions(session.userId, session.role);
+    if (!permissions.my_reports && !permissions.manage_aed) return forbiddenResponse();
+  }
+
   const rateLimitOptions = {
     keyPrefix: 'aed-report',
     limit: 5,

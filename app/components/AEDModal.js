@@ -1,9 +1,9 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { apiFetch } from '@/app/lib/client-api';
 import dynamic from 'next/dynamic';
-import { X, Save, MapPin, Crosshair } from 'lucide-react';
+import { X, Save, Crosshair } from 'lucide-react';
 
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
@@ -22,6 +22,10 @@ const DEFAULT_FORM = {
   lon: '',
   is_active: 1,
 };
+
+const INPUT_CLS =
+  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+const LABEL_CLS = 'mb-1.5 block text-sm font-medium text-slate-700';
 
 export default function AEDModal({ facility, onClose, onSave }) {
   const [form, setForm] = useState(DEFAULT_FORM);
@@ -48,6 +52,12 @@ export default function AEDModal({ facility, onClose, onSave }) {
     }
     setError('');
   }, [facility]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -113,201 +123,221 @@ export default function AEDModal({ facility, onClose, onSave }) {
       : [];
 
   return (
+    // z-[2000]: must sit above Leaflet panes/controls (z-index 400–1000) when a page map is open.
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="aed-facility-modal-title"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">
+        <div className="flex flex-none items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="aed-facility-modal-title" className="text-lg font-semibold text-slate-900">
               {isEdit ? 'แก้ไขข้อมูล AED' : 'เพิ่มจุด AED ใหม่'}
             </h2>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="mt-0.5 truncate text-sm text-slate-500">
               {isEdit ? `แก้ไขข้อมูล: ${facility.name}` : 'กรอกข้อมูลจุดติดตั้งเครื่อง AED'}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-all"
+            aria-label="ปิด"
+            title="ปิด"
+            className="flex h-10 w-10 flex-none items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {error && (
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-              {error}
-            </div>
-          )}
-
-          {/* Basic info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Name */}
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                ชื่อหน่วยบริการ <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="เช่น รพ.สต.บ้านควน"
-                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
-                required
-              />
-            </div>
-
-            {/* Type */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                ประเภท <span className="text-red-500">*</span>
-              </label>
-              <select
-                name="typecode"
-                value={form.typecode}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
-              >
-                {TYPECODES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* District */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">อำเภอ</label>
-              <input
-                type="text"
-                name="district_name"
-                value={form.district_name}
-                onChange={handleChange}
-                placeholder="เช่น เมืองสตูล"
-                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
-              />
-            </div>
-
-            {/* Tambon */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">ตำบล</label>
-              <input
-                type="text"
-                name="tambon"
-                value={form.tambon}
-                onChange={handleChange}
-                placeholder="เช่น พิมาน"
-                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
-              />
-            </div>
-
-            {/* Address */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">ที่อยู่</label>
-              <input
-                type="text"
-                name="address"
-                value={form.address}
-                onChange={handleChange}
-                placeholder="ที่อยู่"
-                className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
-              />
-            </div>
-
-            {/* Status */}
-            <div className="flex items-center gap-3 pt-6">
-              <label className="relative inline-flex items-center cursor-pointer">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+            {/* Basic info */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Name */}
+              <div className="md:col-span-2">
+                <label htmlFor="facility-name" className={LABEL_CLS}>
+                  ชื่อหน่วยบริการ <span className="text-red-600">*</span>
+                </label>
                 <input
-                  type="checkbox"
-                  name="is_active"
-                  checked={Number(form.is_active) === 1}
+                  id="facility-name"
+                  type="text"
+                  name="name"
+                  value={form.name}
                   onChange={handleChange}
-                  className="sr-only peer"
+                  placeholder="เช่น รพ.สต.บ้านควน"
+                  className={INPUT_CLS}
+                  required
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500" />
-              </label>
-              <span className="text-sm text-slate-700">เปิดใช้งาน</span>
-            </div>
-          </div>
+              </div>
 
-          {/* Coordinates */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-slate-700">
-                พิกัด (Lat, Lon) <span className="text-red-500">*</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setPicking(!picking)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all border ${
-                  picking
-                    ? 'bg-sky-50 text-sky-600 border-sky-200'
-                    : 'bg-white text-slate-600 hover:text-slate-900 border-slate-200'
-                }`}
-              >
-                <Crosshair className="w-3.5 h-3.5" />
-                {picking ? 'กำลังเลือก...' : 'คลิกจากแผนที่'}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-4">
+              {/* Type */}
               <div>
+                <label htmlFor="facility-typecode" className={LABEL_CLS}>
+                  ประเภท <span className="text-red-600">*</span>
+                </label>
+                <select
+                  id="facility-typecode"
+                  name="typecode"
+                  value={form.typecode}
+                  onChange={handleChange}
+                  className={INPUT_CLS}
+                >
+                  {TYPECODES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* District */}
+              <div>
+                <label htmlFor="facility-district" className={LABEL_CLS}>อำเภอ</label>
+                <input
+                  id="facility-district"
+                  type="text"
+                  name="district_name"
+                  value={form.district_name}
+                  onChange={handleChange}
+                  placeholder="เช่น เมืองสตูล"
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              {/* Tambon */}
+              <div>
+                <label htmlFor="facility-tambon" className={LABEL_CLS}>ตำบล</label>
+                <input
+                  id="facility-tambon"
+                  type="text"
+                  name="tambon"
+                  value={form.tambon}
+                  onChange={handleChange}
+                  placeholder="เช่น พิมาน"
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              {/* Address */}
+              <div>
+                <label htmlFor="facility-address" className={LABEL_CLS}>ที่อยู่</label>
+                <input
+                  id="facility-address"
+                  type="text"
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                  placeholder="ที่อยู่"
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              {/* Status */}
+              <div className="flex items-end md:col-span-2">
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-3">
+                  <span className="relative inline-flex items-center">
+                    <input
+                      type="checkbox"
+                      name="is_active"
+                      checked={Number(form.is_active) === 1}
+                      onChange={handleChange}
+                      className="peer sr-only"
+                    />
+                    <span className="h-6 w-11 rounded-full bg-slate-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-emerald-600 peer-checked:after:translate-x-full peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/40" />
+                  </span>
+                  <span className="text-sm font-medium text-slate-700">เปิดใช้งาน</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Coordinates */}
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-slate-700">
+                  พิกัด (Lat, Lon) <span className="text-red-600">*</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPicking(!picking)}
+                  aria-pressed={picking}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-medium ${
+                    picking
+                      ? 'border-sky-300 bg-sky-50 text-sky-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <Crosshair className="h-4 w-4" />
+                  {picking ? 'กำลังเลือก...' : 'คลิกจากแผนที่'}
+                </button>
+              </div>
+
+              <div className="mb-3 grid grid-cols-2 gap-3">
                 <input
                   type="number"
                   name="lat"
+                  aria-label="ละติจูด (Lat)"
                   value={form.lat}
                   onChange={handleChange}
                   placeholder="ละติจูด (Lat)"
                   step="0.000001"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all font-mono text-sm"
+                  className={`${INPUT_CLS} tabular-nums`}
                 />
-              </div>
-              <div>
                 <input
                   type="number"
                   name="lon"
+                  aria-label="ลองจิจูด (Lon)"
                   value={form.lon}
                   onChange={handleChange}
                   placeholder="ลองจิจูด (Lon)"
                   step="0.000001"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all font-mono text-sm"
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+              {picking && (
+                <p className="mb-2 text-sm text-slate-600">คลิกบนแผนที่เพื่อกำหนดตำแหน่ง</p>
+              )}
+
+              {/* Mini map */}
+              <div className="h-56 overflow-hidden rounded-xl border border-slate-200">
+                <MapView
+                  facilities={previewFacilities}
+                  pickCoords={picking}
+                  onPickCoords={handleMapPick}
+                  showLayers={false}
                 />
               </div>
             </div>
 
-            {/* Mini map */}
-            <div className="h-56 rounded-xl overflow-hidden border border-slate-200">
-              <MapView
-                facilities={previewFacilities}
-                pickCoords={picking}
-                onPickCoords={handleMapPick}
-                showLayers={false}
-              />
-            </div>
+            {error && (
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error}
+              </p>
+            )}
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          {/* Footer */}
+          <div className="flex flex-none items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all"
+              className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-sky-500 to-sky-600 text-white hover:from-sky-400 hover:to-sky-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-sky-500/25"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" />
               ) : (
-                <Save className="w-4 h-4" />
+                <Save className="h-4 w-4" />
               )}
               {isEdit ? 'บันทึกการแก้ไข' : 'เพิ่มจุด AED'}
             </button>

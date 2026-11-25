@@ -1,32 +1,50 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
-import dynamic from 'next/dynamic';
-import Navbar from '@/app/components/Navbar';
+import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AEDReportModal from '@/app/components/AEDReportModal';
 import {
   Search, X, Zap, AlertTriangle, Wrench, BatteryLow,
-  PackageSearch, HelpCircle, Clock, CheckCircle2, RefreshCw,
-  MapPin, Plus, ChevronDown,
+  PackageSearch, HelpCircle, Clock, RefreshCw, MapPin,
 } from 'lucide-react';
 
 import { apiFetch } from '@/app/lib/client-api';
 
 const REPORT_TYPE_CONFIG = {
-  damaged:     { label: 'เครื่องชำรุด/เสียหาย',    icon: AlertTriangle, cls: 'bg-red-50 border-red-200 text-red-700' },
-  maintenance: { label: 'ต้องการบำรุงรักษา',        icon: Wrench,        cls: 'bg-amber-50 border-amber-200 text-amber-700' },
-  battery:     { label: 'แบตเตอรี่หมด/ใกล้หมด',    icon: BatteryLow,    cls: 'bg-orange-50 border-orange-200 text-orange-700' },
-  missing:     { label: 'เครื่องหาย/สูญหาย',        icon: PackageSearch, cls: 'bg-rose-50 border-rose-200 text-rose-700' },
-  other:       { label: 'อื่นๆ',                     icon: HelpCircle,    cls: 'bg-slate-50 border-slate-200 text-slate-600' },
+  damaged:     { label: 'เครื่องชำรุด/เสียหาย',    icon: AlertTriangle, iconCls: 'text-red-600' },
+  maintenance: { label: 'ต้องการบำรุงรักษา',        icon: Wrench,        iconCls: 'text-amber-600' },
+  battery:     { label: 'แบตเตอรี่หมด/ใกล้หมด',    icon: BatteryLow,    iconCls: 'text-orange-600' },
+  missing:     { label: 'เครื่องหาย/สูญหาย',        icon: PackageSearch, iconCls: 'text-rose-600' },
+  other:       { label: 'อื่นๆ',                     icon: HelpCircle,    iconCls: 'text-slate-500' },
 };
 
 const STATUS_CONFIG = {
-  pending:     { label: 'รอดำเนินการ',    cls: 'bg-red-50 border-red-200 text-red-700',         icon: Clock },
-  in_progress: { label: 'กำลังดำเนินการ', cls: 'bg-amber-50 border-amber-200 text-amber-700',   icon: Wrench },
-  resolved:    { label: 'แก้ไขแล้ว',      cls: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: CheckCircle2 },
+  pending:     { label: 'รอดำเนินการ',    dot: 'bg-red-500',     text: 'text-red-700' },
+  in_progress: { label: 'กำลังดำเนินการ', dot: 'bg-amber-500',   text: 'text-amber-700' },
+  resolved:    { label: 'แก้ไขแล้ว',      dot: 'bg-emerald-500', text: 'text-emerald-700' },
 };
 
+const INPUT_CLS = 'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+const BTN_SECONDARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50';
+const ICON_BTN = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900';
+
+function SkeletonList({ rows = 6 }) {
+  return (
+    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white" aria-busy="true">
+      {Array.from({ length: rows }).map((_, i) => (
+        <li key={i} className="flex items-center gap-3 px-4 py-3">
+          <div className="flex-1 space-y-2">
+            <span className="block h-4 w-56 max-w-full animate-pulse rounded bg-slate-100" />
+            <span className="block h-3 w-32 animate-pulse rounded bg-slate-100" />
+          </div>
+          <span className="h-10 w-24 animate-pulse rounded-xl bg-slate-100" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function MyReportsPage() {
-  const [user, setUser] = useState(null);
+  const [, setUser] = useState(null);
   const [aedList, setAedList] = useState([]);
   const [aedSearch, setAedSearch] = useState('');
   const [aedLoading, setAedLoading] = useState(true);
@@ -61,7 +79,7 @@ export default function MyReportsPage() {
   }
 
   useEffect(() => {
-    apiFetch(`/api/auth/me`).then((r) => r.ok ? r.json() : null).then(setUser);
+    apiFetch(`/api/auth/me`).then((r) => r.ok ? r.json() : null).then(setUser).catch(() => {});
     queueMicrotask(() => {
       loadAed();
       loadReports();
@@ -78,188 +96,199 @@ export default function MyReportsPage() {
     [aedList, aedSearch]
   );
 
-  return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
-      <Navbar user={user} />
+  const pendingCount = reports.filter((r) => r.status === 'pending').length;
 
-      {/* Header */}
-      <div className="bg-white border-b border-slate-200 px-6 py-4 shadow-sm">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <Zap className="w-5 h-5 text-sky-500" />
-            แจ้งรายงานเครื่อง AED
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">ค้นหาเครื่อง AED และแจ้งปัญหา เจ้าหน้าที่จะดำเนินการต่อ</p>
-        </div>
-      </div>
+  const tabs = [
+    { key: 'report', label: 'แจ้งปัญหาเครื่อง AED', icon: AlertTriangle },
+    { key: 'history', label: 'ประวัติการแจ้ง', icon: Clock, count: reports.length, alert: pendingCount },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 lg:px-8">
+      <AdminPageHeader
+        icon={Zap}
+        title="แจ้งรายงานเครื่อง AED"
+        description="ค้นหาเครื่อง AED และแจ้งปัญหา เจ้าหน้าที่จะดำเนินการต่อ"
+        actions={activeTab === 'history' ? (
+          <button
+            type="button"
+            onClick={loadReports}
+            className={ICON_BTN}
+            title="รีเฟรช"
+            aria-label="รีเฟรช"
+          >
+            <RefreshCw className={`h-4 w-4 ${reportsLoading ? 'animate-spin' : ''}`} />
+          </button>
+        ) : null}
+      />
 
       {/* Tabs */}
-      <div className="bg-white border-b border-slate-100 px-6">
-        <div className="max-w-4xl mx-auto flex gap-1">
-          {[
-            { key: 'report', label: 'แจ้งปัญหาเครื่อง AED', icon: AlertTriangle },
-            { key: 'history', label: 'ประวัติการแจ้ง', icon: Clock, badge: reports.filter(r => r.status === 'pending').length },
-          ].map(({ key, label, icon: Icon, badge }) => (
+      <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="แจ้งรายงาน AED">
+        {tabs.map(({ key, label, icon: Icon, count, alert }) => {
+          const selected = activeTab === key;
+          return (
             <button
               key={key}
+              type="button"
+              role="tab"
+              id={`my-reports-tab-${key}`}
+              aria-selected={selected}
+              aria-controls={`my-reports-panel-${key}`}
               onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-all ${
-                activeTab === key
-                  ? 'border-sky-500 text-sky-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`-mb-px inline-flex min-h-10 flex-none items-center gap-2 border-b-2 px-3 text-sm font-medium ${
+                selected ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
-              {badge > 0 && (
-                <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                  {badge > 9 ? '9+' : badge}
+              {count != null && (
+                <span className="hidden rounded-full bg-slate-100 px-2 text-xs tabular-nums text-slate-700 sm:inline">{count}</span>
+              )}
+              {alert > 0 && (
+                <span className="rounded-full bg-red-600 px-2 text-xs font-semibold tabular-nums text-white" title={`${alert} รอดำเนินการ`}>
+                  <span className="sr-only">รอดำเนินการ </span>{alert > 99 ? '99+' : alert}
                 </span>
               )}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      <div className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-6">
-
-        {/* ─── Report Tab ─── */}
-        {activeTab === 'report' && (
-          <div className="space-y-4">
-            {/* Search */}
-            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={aedSearch}
-                  onChange={(e) => setAedSearch(e.target.value)}
-                  placeholder="ค้นหาชื่อสถานที่, อำเภอ, ตำบล..."
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 text-sm shadow-sm"
-                />
-                {aedSearch && (
-                  <button onClick={() => setAedSearch('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <span className="text-xs text-slate-500 flex-shrink-0">
-                {filteredAed.length} จุด {aedSearch ? `(ค้นหา: "${aedSearch}")` : ''}
-              </span>
+      {/* ─── Report Tab ─── */}
+      {activeTab === 'report' && (
+        <div id="my-reports-panel-report" role="tabpanel" aria-labelledby="my-reports-tab-report" className="space-y-4">
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full sm:max-w-sm sm:flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input
+                type="search"
+                value={aedSearch}
+                onChange={(e) => setAedSearch(e.target.value)}
+                placeholder="ค้นหาชื่อสถานที่, อำเภอ, ตำบล..."
+                aria-label="ค้นหาเครื่อง AED"
+                className={`${INPUT_CLS} pl-9 pr-10`}
+              />
+              {aedSearch && (
+                <button
+                  type="button"
+                  onClick={() => setAedSearch('')}
+                  aria-label="ล้างคำค้นหา"
+                  title="ล้างคำค้นหา"
+                  className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
+            <span className="text-sm tabular-nums text-slate-500">
+              {filteredAed.length} จุด {aedSearch ? `(ค้นหา: "${aedSearch}")` : ''}
+            </span>
+          </div>
 
-            {aedLoading ? (
-              <div className="flex items-center justify-center py-20">
-                <div className="w-10 h-10 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : filteredAed.length === 0 ? (
-              <div className="flex flex-col items-center py-20 gap-3 text-slate-400">
-                <Zap className="w-10 h-10" />
-                <p>ไม่พบข้อมูล AED</p>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {filteredAed.map((aed) => (
-                  <div
-                    key={aed.id}
-                    className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-start gap-3 hover:border-sky-300 hover:shadow-md transition-all"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-sky-600 flex items-center justify-center flex-shrink-0 shadow-sm">
-                      <Zap className="w-5 h-5 text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-slate-900 text-sm leading-tight line-clamp-2">
-                        {aed.location_name}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                        <MapPin className="w-3 h-3" />
-                        {[aed.tambon_name, aed.district_name].filter(Boolean).join(' · ')}
-                      </p>
+          {aedLoading ? (
+            <SkeletonList />
+          ) : filteredAed.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center">
+              <Zap className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
+              <p className="mt-2 text-sm text-slate-600">ไม่พบข้อมูล AED</p>
+              {aedSearch && (
+                <button type="button" onClick={() => setAedSearch('')} className={`${BTN_SECONDARY} mt-3`}>ล้างคำค้นหา</button>
+              )}
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+              {filteredAed.map((aed) => {
+                const place = [aed.tambon_name, aed.district_name].filter(Boolean).join(' · ');
+                return (
+                  <li key={aed.id} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50/70">
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-medium text-slate-900">{aed.location_name}</p>
+                      {place && (
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                          <MapPin className="h-3 w-3 flex-none" aria-hidden="true" />
+                          <span className="truncate">{place}</span>
+                        </p>
+                      )}
                     </div>
                     <button
+                      type="button"
                       onClick={() => setReportModal(aed)}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-100 transition-all flex-shrink-0"
+                      aria-label={`แจ้งปัญหา ${aed.location_name}`}
+                      className={`${BTN_SECONDARY} flex-none px-3`}
                     >
-                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
                       แจ้งปัญหา
                     </button>
-                  </div>
-                ))}
-              </div>
-            )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-            {!aedLoading && filteredAed.length === 50 && (
-              <p className="text-center text-xs text-slate-400">แสดงผล 50 รายการแรก กรุณาค้นหาเพื่อกรอง</p>
-            )}
-          </div>
-        )}
+          {!aedLoading && filteredAed.length === 50 && (
+            <p className="text-center text-sm text-slate-500">แสดงผล 50 รายการแรก กรุณาค้นหาเพื่อกรอง</p>
+          )}
+        </div>
+      )}
 
-        {/* ─── History Tab ─── */}
-        {activeTab === 'history' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-slate-500">รายการแจ้งปัญหาทั้งหมด ({reports.length})</p>
-              <button
-                onClick={loadReports}
-                className="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-sm"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin' : ''}`} />
+      {/* ─── History Tab ─── */}
+      {activeTab === 'history' && (
+        <div id="my-reports-panel-history" role="tabpanel" aria-labelledby="my-reports-tab-history" className="space-y-4">
+          <p className="text-sm text-slate-500">รายการแจ้งปัญหาทั้งหมด (<span className="tabular-nums">{reports.length}</span>)</p>
+
+          {reportsLoading && reports.length === 0 ? (
+            <SkeletonList rows={4} />
+          ) : reports.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center">
+              <Clock className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
+              <p className="mt-2 text-sm text-slate-600">ยังไม่มีประวัติการแจ้ง</p>
+              <button type="button" onClick={() => setActiveTab('report')} className={`${BTN_SECONDARY} mt-3`}>
+                <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />แจ้งปัญหาเครื่อง AED
               </button>
             </div>
-
-            {reportsLoading ? (
-              <div className="flex items-center justify-center py-20">
-                <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : reports.length === 0 ? (
-              <div className="flex flex-col items-center py-20 gap-3 text-slate-400">
-                <Clock className="w-10 h-10" />
-                <p>ยังไม่มีประวัติการแจ้ง</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {reports.map((r) => {
-                  const sc = STATUS_CONFIG[r.status] || { label: r.status, cls: 'bg-slate-50 border-slate-200 text-slate-600', icon: Clock };
-                  const tc = REPORT_TYPE_CONFIG[r.report_type];
-                  const StatusIcon = sc.icon;
-                  const TypeIcon = tc?.icon;
-                  return (
-                    <div key={r.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-                      <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${sc.cls}`}>
-                          <StatusIcon className="w-3.5 h-3.5" />
-                          {sc.label}
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+              {reports.map((r) => {
+                const sc = STATUS_CONFIG[r.status] || { label: r.status, dot: 'bg-slate-400', text: 'text-slate-600' };
+                const tc = REPORT_TYPE_CONFIG[r.report_type];
+                const TypeIcon = tc?.icon;
+                return (
+                  <li key={r.id} className="space-y-1.5 px-4 py-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                      <span className={`inline-flex items-center gap-1.5 font-medium ${sc.text}`}>
+                        <span className={`h-2 w-2 rounded-full ${sc.dot}`} aria-hidden="true" />
+                        {sc.label}
+                      </span>
+                      {tc && TypeIcon && (
+                        <span className="inline-flex items-center gap-1.5 text-slate-700">
+                          <TypeIcon className={`h-4 w-4 ${tc.iconCls}`} aria-hidden="true" />
+                          {tc.label}
                         </span>
-                        {tc && TypeIcon && (
-                          <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${tc.cls}`}>
-                            <TypeIcon className="w-3.5 h-3.5" />
-                            {tc.label}
-                          </span>
-                        )}
-                        <span className="text-xs text-slate-400 ml-auto">
-                          #{r.id} · {new Date(r.created_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}
-                        </span>
-                      </div>
-                      <p className="font-semibold text-slate-900 text-sm">{r.location_name}</p>
-                      {r.district_name && <p className="text-xs text-slate-500">อำเภอ {r.district_name}</p>}
-                      {r.description && (
-                        <p className="text-sm text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 mt-2">
-                          {r.description}
-                        </p>
                       )}
-                      {r.admin_note && (
-                        <p className="text-xs text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2 border border-emerald-100 mt-2">
-                          หมายเหตุเจ้าหน้าที่: {r.admin_note}
-                        </p>
-                      )}
+                      <span className="text-xs tabular-nums text-slate-500 sm:ml-auto">
+                        #{r.id} · {new Date(r.created_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+                    <p className="text-sm font-medium text-slate-900">
+                      {r.location_name}
+                      {r.district_name && <span className="font-normal text-slate-500"> · อำเภอ {r.district_name}</span>}
+                    </p>
+                    {r.description && (
+                      <p className="text-sm text-slate-600">{r.description}</p>
+                    )}
+                    {r.admin_note && (
+                      <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                        หมายเหตุเจ้าหน้าที่: {r.admin_note}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* AEDReportModal */}
       {reportModal && (

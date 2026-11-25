@@ -101,7 +101,7 @@ const makeHealthStationIcon = (size = 36, selected = false, isOpen = true) => L.
 });
 
 // User location icon — pulsing blue dot
-const USER_LOCATION_ICON = L.divIcon({
+export const USER_LOCATION_ICON = L.divIcon({
   className: '',
   html: `
     <div style="position:relative;width:32px;height:32px;">
@@ -133,7 +133,7 @@ const CLICK_ICON = L.divIcon({
 });
 
 // Tile layer presets
-const TILE_LAYERS = {
+export const TILE_LAYERS = {
   street: {
     label: 'แผนที่ปกติ',
     icon: Map,
@@ -148,7 +148,7 @@ const TILE_LAYERS = {
   },
 };
 
-function GeoLayer({ data, color, opacity }) {
+export function GeoLayer({ data, color, opacity }) {
   if (!data) return null;
   const defaultStyle = {
     color,
@@ -206,7 +206,7 @@ function ClickMarker({ onPick, active }) {
   return <Marker position={pos} icon={CLICK_ICON} />;
 }
 
-function TileLayerSwitcher({ tileKey }) {
+export function TileLayerSwitcher({ tileKey }) {
   const map = useMap();
   const layerRef = useRef(null);
 
@@ -239,7 +239,7 @@ function FlyToSelected({ facilities, aedPoints, dentalPoints, healthStations, se
 
 // Inject keyframe for user-location pulse once
 const USER_LOC_STYLE_ID = 'user-loc-keyframe';
-function InjectUserLocStyle() {
+export function InjectUserLocStyle() {
   useEffect(() => {
     if (document.getElementById(USER_LOC_STYLE_ID)) return;
     const s = document.createElement('style');
@@ -267,7 +267,7 @@ function UserLocationMarker({ position }) {
   );
 }
 
-async function fetchBoundaryGeoJson(apiPath, label) {
+export async function fetchBoundaryGeoJson(apiPath, label) {
   const urls = pathCandidates(apiPath);
   const failures = [];
 

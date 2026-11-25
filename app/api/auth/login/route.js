@@ -76,7 +76,7 @@ export async function POST(request) {
 
     await createSession(user);
 
-    const redirectTo = user.role === 'admin' ? '/admin' : '/staff';
+    const redirectTo = '/staff';
 
     return NextResponse.json({
       success: true,

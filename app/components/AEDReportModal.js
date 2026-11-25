@@ -1,24 +1,20 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, AlertTriangle, Wrench, PackageSearch, BatteryLow, HelpCircle, CheckCircle2, Send } from 'lucide-react';
 
 import { apiFetch } from '@/app/lib/client-api';
 
 const REPORT_TYPES = [
-  { value: 'damaged',     label: 'เครื่องชำรุด/เสียหาย',     icon: AlertTriangle, color: 'red'    },
-  { value: 'maintenance', label: 'ต้องการบำรุงรักษา',          icon: Wrench,        color: 'amber'  },
-  { value: 'battery',     label: 'แบตเตอรี่หมด/ใกล้หมด',      icon: BatteryLow,    color: 'orange' },
-  { value: 'missing',     label: 'เครื่องหาย/สูญหาย',          icon: PackageSearch, color: 'rose'   },
-  { value: 'other',       label: 'อื่นๆ',                       icon: HelpCircle,    color: 'slate'  },
+  { value: 'damaged',     label: 'เครื่องชำรุด/เสียหาย',     icon: AlertTriangle, iconCls: 'text-red-600'    },
+  { value: 'maintenance', label: 'ต้องการบำรุงรักษา',          icon: Wrench,        iconCls: 'text-amber-600'  },
+  { value: 'battery',     label: 'แบตเตอรี่หมด/ใกล้หมด',      icon: BatteryLow,    iconCls: 'text-orange-600' },
+  { value: 'missing',     label: 'เครื่องหาย/สูญหาย',          icon: PackageSearch, iconCls: 'text-rose-600'   },
+  { value: 'other',       label: 'อื่นๆ',                       icon: HelpCircle,    iconCls: 'text-slate-500'  },
 ];
 
-const COLOR_MAP = {
-  red:    'bg-red-50 border-red-200 text-red-700 ring-red-400',
-  amber:  'bg-amber-50 border-amber-200 text-amber-700 ring-amber-400',
-  orange: 'bg-orange-50 border-orange-200 text-orange-700 ring-orange-400',
-  rose:   'bg-rose-50 border-rose-200 text-rose-700 ring-rose-400',
-  slate:  'bg-slate-50 border-slate-200 text-slate-700 ring-slate-400',
-};
+const INPUT_CLS =
+  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+const LABEL_CLS = 'mb-1.5 block text-sm font-medium text-slate-700';
 
 export default function AEDReportModal({ aed, onClose }) {
   const [reportType, setReportType]   = useState('');
@@ -28,6 +24,12 @@ export default function AEDReportModal({ aed, onClose }) {
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState('');
   const [done, setDone]               = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,8 +47,13 @@ export default function AEDReportModal({ aed, onClose }) {
           reporter_phone: phone.trim() || undefined,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error || 'เกิดข้อผิดพลาด'); return; }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Reporting is staff-only: an expired session comes back as 401.
+        if (res.status === 401) { setError(data.error || 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่'); return; }
+        setError(data.error || 'เกิดข้อผิดพลาด');
+        return;
+      }
       setDone(true);
     } catch {
       setError('ไม่สามารถเชื่อมต่อได้ กรุณาลองใหม่');
@@ -56,138 +63,153 @@ export default function AEDReportModal({ aed, onClose }) {
   };
 
   return (
+    // z-[3000]: above Leaflet panes/controls (z-index 400–1000).
     <div className="fixed inset-0 z-[3000] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="aed-report-modal-title"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      >
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-amber-50 to-orange-50">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-md">
-              <AlertTriangle className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">แจ้งปัญหาเครื่อง AED</h2>
-              <p className="text-xs text-slate-500 truncate max-w-[220px]">{aed?.location_name}</p>
-            </div>
+        <div className="flex flex-none items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="aed-report-modal-title" className="text-lg font-semibold text-slate-900">แจ้งปัญหาเครื่อง AED</h2>
+            <p className="mt-0.5 truncate text-sm text-slate-500">{aed?.location_name}</p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-800 transition-all"
+            aria-label="ปิด"
+            title="ปิด"
+            className="flex h-10 w-10 flex-none items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
-            <X className="w-4 h-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Success state */}
         {done ? (
-          <div className="flex flex-col items-center gap-4 px-6 py-10 text-center">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center">
-              <CheckCircle2 className="w-9 h-9 text-emerald-500" />
-            </div>
+          <div className="flex flex-col items-center gap-4 px-5 py-10 text-center" role="status">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-8 w-8" />
+            </span>
             <div>
-              <p className="text-base font-bold text-slate-900">แจ้งปัญหาสำเร็จ</p>
-              <p className="text-sm text-slate-500 mt-1">ระบบส่งการแจ้งเตือนไปยังผู้ดูแลแล้ว<br />ขอบคุณที่ช่วยรายงานปัญหา</p>
+              <p className="text-base font-semibold text-slate-900">แจ้งปัญหาสำเร็จ</p>
+              <p className="mt-1 text-sm text-slate-600">ระบบส่งการแจ้งเตือนไปยังผู้ดูแลแล้ว<br />ขอบคุณที่ช่วยรายงานปัญหา</p>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="mt-2 px-8 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-all"
+              className="mt-2 inline-flex min-h-10 items-center rounded-xl bg-sky-600 px-6 text-sm font-semibold text-white hover:bg-sky-700"
             >
               ปิด
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
-            {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
-                {error}
-              </div>
-            )}
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+              {/* Report type selector */}
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-slate-700">
+                  ประเภทปัญหา <span className="text-red-600">*</span>
+                </legend>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ประเภทปัญหา">
+                  {REPORT_TYPES.map(({ value, label, icon: Icon, iconCls }) => {
+                    const selected = reportType === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => { setReportType(value); if (error === 'กรุณาเลือกประเภทปัญหา') setError(''); }}
+                        className={`flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium ${
+                          selected
+                            ? 'border-sky-500 bg-sky-50 text-sky-900 ring-2 ring-sky-500/20'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon className={`h-4 w-4 flex-shrink-0 ${iconCls}`} aria-hidden="true" />
+                        <span className="leading-tight">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {error === 'กรุณาเลือกประเภทปัญหา' && (
+                  <p className="mt-1.5 text-sm text-red-700">{error}</p>
+                )}
+              </fieldset>
 
-            {/* Report type selector */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                ประเภทปัญหา <span className="text-red-500">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {REPORT_TYPES.map(({ value, label, icon: Icon, color }) => {
-                  const selected = reportType === value;
-                  const cls = COLOR_MAP[color];
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setReportType(value)}
-                      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all text-left ${
-                        selected
-                          ? `${cls} ring-2 ring-offset-1 shadow-sm`
-                          : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 flex-shrink-0" />
-                      <span className="leading-tight">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Description */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                รายละเอียดเพิ่มเติม
-              </label>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={3}
-                maxLength={500}
-                placeholder="อธิบายปัญหาที่พบ เช่น เครื่องไม่ติด, ไฟกระพริบผิดปกติ..."
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all text-sm resize-none"
-              />
-            </div>
-
-            {/* Reporter info (optional) */}
-            <div className="grid grid-cols-2 gap-3">
+              {/* Description */}
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">ชื่อผู้แจ้ง (ถ้ามี)</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={100}
-                  placeholder="ชื่อ-นามสกุล"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all text-sm"
+                <label htmlFor="aed-report-description" className={LABEL_CLS}>
+                  รายละเอียดเพิ่มเติม
+                </label>
+                <textarea
+                  id="aed-report-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  placeholder="อธิบายปัญหาที่พบ เช่น เครื่องไม่ติด, ไฟกระพริบผิดปกติ..."
+                  className={`${INPUT_CLS} resize-none py-2`}
                 />
+                <p className="mt-1 text-right text-xs tabular-nums text-slate-500">{description.length}/500</p>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">เบอร์ติดต่อ (ถ้ามี)</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  maxLength={20}
-                  placeholder="0xx-xxxxxxx"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all text-sm"
-                />
+
+              {/* Reporter info (optional) */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="aed-report-name" className={LABEL_CLS}>ชื่อผู้แจ้ง (ถ้ามี)</label>
+                  <input
+                    id="aed-report-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={100}
+                    placeholder="ชื่อ-นามสกุล"
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="aed-report-phone" className={LABEL_CLS}>เบอร์ติดต่อ (ถ้ามี)</label>
+                  <input
+                    id="aed-report-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    maxLength={20}
+                    placeholder="0xx-xxxxxxx"
+                    className={`${INPUT_CLS} tabular-nums`}
+                  />
+                </div>
               </div>
+
+              {error && error !== 'กรุณาเลือกประเภทปัญหา' && (
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
             </div>
 
-            {/* Actions */}
-            <div className="flex gap-3 pt-2">
+            {/* Footer */}
+            <div className="flex flex-none items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all"
+                className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={loading || !reportType}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-400 hover:to-orange-400 transition-all disabled:opacity-50 shadow-md"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Send className="w-4 h-4" />
+                <Send className="h-4 w-4" />
                 {loading ? 'กำลังส่ง...' : 'ส่งรายงาน'}
               </button>
             </div>

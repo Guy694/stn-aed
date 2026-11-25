@@ -1,28 +1,7 @@
-import { getSession } from '@/app/lib/session';
-import { redirect } from 'next/navigation';
-import AdminSidebar from '@/app/components/AdminSidebar';
-import AdminNavbar from '@/app/components/AdminNavbar';
+import StaffShell from '@/app/components/shell/StaffShell';
 
-export default async function AdminLayout({ children }) {
-  const session = await getSession();
-
-  if (!session) {
-    redirect('/login');
-  }
-
-  if (session.role === 'admin') {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <AdminSidebar />
-        <div className="ml-64 min-h-screen flex flex-col">
-          <AdminNavbar user={session} />
-          <main className="flex-1">
-            {children}
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  return <>{children}</>;
+// Every /admin/* page uses the shared staff shell. Per-module access is
+// enforced by the nested layouts (aed, dental, health-stations, users, ...).
+export default function AdminLayout({ children }) {
+  return <StaffShell>{children}</StaffShell>;
 }

@@ -1,7 +1,10 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Zap, Stethoscope, RadioTower, BarChart2, Shield, Users, Building2, Hospital, ScrollText } from 'lucide-react';
+import { ArrowLeft, Zap, Stethoscope, RadioTower, BarChart2, Users, Building2, Hospital, ScrollText, Settings2 } from 'lucide-react';
+
+import { publicPath } from '@/app/lib/client-api';
 
 const baseStyle = {
   activeBg: 'bg-slate-800',
@@ -13,6 +16,7 @@ const mainMenu = [
   { href: '/admin', icon: Building2, label: 'หน้าหลักโมดูล', description: 'เลือกโมดูลที่ต้องการใช้งาน', iconBg: 'bg-white/10', iconColor: 'text-cyan-200', ...baseStyle },
   { href: '/dashboard', icon: BarChart2, label: 'Dashboard', description: 'ภาพรวมข้อมูลระบบ', iconBg: 'bg-white/10', iconColor: 'text-emerald-200', ...baseStyle },
   { href: '/admin/users', icon: Users, label: 'สิทธิผู้ใช้งาน', description: 'เปิด-ปิดสิทธิ์รายโมดูล', iconBg: 'bg-white/10', iconColor: 'text-indigo-200', ...baseStyle },
+  { href: '/admin/settings', icon: Settings2, label: 'ตั้งค่าระบบ', description: 'ช่องทางเข้าสู่ระบบ', iconBg: 'bg-white/10', iconColor: 'text-sky-200', ...baseStyle },
   { href: '/admin/audit', icon: ScrollText, label: 'Audit Logs', description: 'ประวัติการดำเนินการ', iconBg: 'bg-white/10', iconColor: 'text-amber-200', ...baseStyle },
   { href: '/admin/facilities', icon: Building2, label: 'หน่วยบริการ', description: 'จัดการข้อมูลหน่วยบริการ', iconBg: 'bg-white/10', iconColor: 'text-emerald-200', ...baseStyle },
 ];
@@ -163,11 +167,17 @@ export default function AdminSidebar() {
     <aside className="fixed left-0 top-0 bottom-0 z-40 flex w-64 flex-col overflow-hidden border-r border-slate-800 bg-slate-950 text-white">
       {/* Brand header */}
       <div className="px-4 py-4 border-b border-slate-800 flex items-center gap-2.5 shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-sky-600 flex items-center justify-center">
-          <Shield className="w-4 h-4 text-white" />
+        <div className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center">
+          <Image
+            src={publicPath('/img/logo.png')}
+            alt="โลโก้ระบบข้อมูลสุขภาพ จังหวัดสตูล"
+            width={32}
+            height={32}
+            className="h-8 w-8 object-contain"
+          />
         </div>
         <div>
-          <p className="text-xs font-bold text-white leading-tight">ระบบจัดการข้อมูล</p>
+          <p className="text-xs font-bold text-white leading-tight">ระบบ</p>
           <p className="text-[10px] text-slate-400 leading-tight">จังหวัดสตูล</p>
         </div>
       </div>

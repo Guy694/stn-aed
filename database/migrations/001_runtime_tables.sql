@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS `staff_registration_requests` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `source` VARCHAR(20) NOT NULL DEFAULT 'form',
   `line_user_id` VARCHAR(191) NULL,
+  `thaid_pid` VARCHAR(13) NULL,
   `username` VARCHAR(120) NOT NULL,
   `full_name` VARCHAR(255) NOT NULL,
   `email` VARCHAR(255) NULL,
@@ -101,6 +102,7 @@ CREATE TABLE IF NOT EXISTS `staff_registration_requests` (
   PRIMARY KEY (`id`),
   INDEX `idx_reg_status_created` (`status`, `created_at`),
   INDEX `idx_reg_line_user` (`line_user_id`),
+  INDEX `idx_thaid_pid` (`thaid_pid`),
   INDEX `idx_reg_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -114,6 +116,15 @@ CREATE TABLE IF NOT EXISTS `staff_positions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_staff_positions_name` (`name`),
   INDEX `idx_staff_positions_active_sort` (`is_active`, `sort_order`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `app_settings` (
+  `setting_key` VARCHAR(120) NOT NULL,
+  `setting_value` TEXT NULL,
+  `updated_by` BIGINT UNSIGNED NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`setting_key`),
+  INDEX `idx_app_settings_updated_at` (`updated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO `staff_positions` (`name`, `sort_order`) VALUES
