@@ -6,6 +6,7 @@ const nextConfig = {
   ...(basePath && { basePath, assetPrefix: basePath }),
   ...(isDocker && { output: 'standalone' }),
   allowedDevOrigins: ['192.169.100.147'],
+  trailingSlash: true,
   reactCompiler: true,
   experimental: {
     serverActions: { bodySizeLimit: '50mb' }

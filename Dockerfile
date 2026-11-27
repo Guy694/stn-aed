@@ -12,7 +12,11 @@ COPY . .
 
 # Build-time env vars (non-secret; secrets are passed at runtime)
 ARG NODE_ENV=production
-ENV NODE_ENV=$NODE_ENV
+ARG NEXT_PUBLIC_BASE_PATH=/stn-aed
+ARG DEPLOY_TARGET=docker
+ENV NODE_ENV=$NODE_ENV \
+    NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH \
+    DEPLOY_TARGET=$DEPLOY_TARGET
 
 RUN npm run build
 
@@ -22,6 +26,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
 # Non-root user for security
 RUN addgroup --system --gid 1001 nodejs \
@@ -37,6 +42,6 @@ USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3000/stn-service/ || exit 1
+  CMD wget -qO- http://127.0.0.1:3000/stn-aed/ || exit 1
 
 CMD ["node", "server.js"]
