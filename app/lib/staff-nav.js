@@ -7,7 +7,7 @@ const GROUPS = [
     label: 'ภาพรวม',
     items: [
       { key: 'home', label: 'หน้าแรก', href: '/staff', icon: 'home' },
-      { key: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: 'chart', permission: 'dashboard' },
+      { key: 'dashboard', label: 'แดชบอร์ด', href: '/dashboard', icon: 'chart', permission: 'dashboard' },
       { key: 'map', label: 'แผนที่สาธารณะ', href: '/map', icon: 'map', permission: 'map' },
     ],
   },
@@ -18,7 +18,7 @@ const GROUPS = [
       { key: 'facilities', label: 'หน่วยบริการ', href: '/admin/facilities', icon: 'building', adminOnly: true },
       { key: 'manage_aed', label: 'AED', href: '/admin/aed', icon: 'aed', permission: 'manage_aed', badge: 'openReports', dashboardModule: 'aed' },
       { key: 'manage_dental', label: 'ทันตกรรม', href: '/admin/dental', icon: 'dental', permission: 'manage_dental', dashboardModule: 'dental' },
-      { key: 'manage_health_stations', label: 'Health Station', href: '/admin/health-stations', icon: 'station', permission: 'manage_health_stations', dashboardModule: 'health-stations' },
+      { key: 'manage_health_stations', label: 'สถานีสุขภาพ', href: '/admin/health-stations', icon: 'station', permission: 'manage_health_stations', dashboardModule: 'health-stations' },
       { key: 'my_reports', label: 'แจ้งปัญหา AED', href: '/my-reports', icon: 'report', permission: 'my_reports' },
     ],
   },
@@ -28,8 +28,15 @@ const GROUPS = [
     adminOnly: true,
     items: [
       { key: 'users', label: 'ผู้ใช้และสิทธิ์', href: '/admin/users', icon: 'users', adminOnly: true, badge: 'pendingRegistrations' },
-      { key: 'audit', label: 'Audit Logs', href: '/admin/audit', icon: 'log', adminOnly: true },
+      { key: 'audit', label: 'ประวัติการใช้งาน', href: '/admin/audit', icon: 'log', adminOnly: true },
       { key: 'settings', label: 'ตั้งค่าระบบ', href: '/admin/settings', icon: 'settings', adminOnly: true },
+    ],
+  },
+  {
+    key: 'help',
+    label: 'ช่วยเหลือ',
+    items: [
+      { key: 'help', label: 'คู่มือการใช้งาน', href: '/staff/help', icon: 'help' },
     ],
   },
 ];
