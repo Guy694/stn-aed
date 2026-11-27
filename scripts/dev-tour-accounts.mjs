@@ -20,6 +20,19 @@ const ACCOUNTS = [
     modules: ['map', 'dashboard', 'my_reports', 'manage_dental', 'manage_health_stations'],
   },
   { username: 'tour_test_admin', fullName: 'ทดสอบทัวร์ ผู้ดูแลระบบ', role: 'admin', modules: [] },
+  // Typical service-unit staff
+  {
+    username: 'tour_test_staff1',
+    fullName: 'เจ้าหน้าที่ทดสอบ รพ.สต.',
+    role: 'user',
+    modules: ['map', 'dashboard', 'my_reports'],
+  },
+  {
+    username: 'tour_test_staff2',
+    fullName: 'เจ้าหน้าที่ทดสอบ โรงพยาบาล',
+    role: 'user',
+    modules: ['map', 'dashboard', 'my_reports', 'manage_aed'],
+  },
 ];
 
 const USERNAMES = ACCOUNTS.map((a) => a.username);
