@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import StaffShellFrame from '@/app/components/shell/StaffShellFrame';
@@ -12,10 +13,12 @@ export default async function StaffShell({ children, tour = null }) {
   const session = await getSession();
   if (!session) redirect('/login');
 
-  const [permissions, badges] = await Promise.all([
+  const [permissions, badges, cookieStore] = await Promise.all([
     getUserModulePermissions(session.userId, session.role),
     getNavBadges({ role: session.role }),
+    cookies(),
   ]);
+  const initialCollapsed = cookieStore.get('stnaed_sidebar_collapsed')?.value === '1';
   const nav = buildStaffNav({ role: session.role, permissions });
   const user = {
     id: session.userId,
@@ -24,7 +27,7 @@ export default async function StaffShell({ children, tour = null }) {
   };
 
   return (
-    <StaffShellFrame nav={nav} badges={badges} user={user} permissions={permissions} tour={tour}>
+    <StaffShellFrame nav={nav} badges={badges} user={user} permissions={permissions} tour={tour} initialCollapsed={initialCollapsed}>
       {children}
     </StaffShellFrame>
   );

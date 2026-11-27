@@ -20,7 +20,9 @@ const ICONS = {
   log: ScrollText, settings: Settings2, help: LifeBuoy,
 };
 
-const COLLAPSE_KEY = 'stnaed.sidebar.collapsed';
+// Read server-side by StaffShell so every section's layout renders the same width on first paint.
+const COLLAPSE_COOKIE = 'stnaed_sidebar_collapsed';
+const SIDEBAR_ID = 'staff-sidebar';
 
 const roleLabel = (role) => (role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่');
 
@@ -165,10 +167,10 @@ function LogoutButton({ collapsed, onClick }) {
   );
 }
 
-export default function StaffShellFrame({ nav, badges, user, tour = null, children }) {
+export default function StaffShellFrame({ nav, badges, user, tour = null, initialCollapsed = false, children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [openOn, setOpenOn] = useState(null);
   const drawerOpen = openOn !== null && openOn === pathname; // closes itself on navigation
   const drawerRef = useRef(null);
@@ -176,21 +178,10 @@ export default function StaffShellFrame({ nav, badges, user, tour = null, childr
   const wasOpen = useRef(false);
   const active = findActiveNavItem(nav, pathname);
 
-  // Restore the collapsed sidebar after hydration (server always renders expanded).
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      try {
-        if (window.localStorage.getItem(COLLAPSE_KEY) === '1') setCollapsed(true);
-      } catch { /* storage blocked */ }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
   const toggleCollapsed = () => {
-    setCollapsed((c) => {
-      try { window.localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* storage blocked */ }
-      return !c;
-    });
+    const next = !collapsed;
+    document.cookie = `${COLLAPSE_COOKIE}=${next ? '1' : '0'}; path=/; max-age=31536000; SameSite=Lax`;
+    setCollapsed(next);
   };
 
   // Drawer: Esc closes, focus moves into it on open and back to the menu button on close.
@@ -228,6 +219,7 @@ export default function StaffShellFrame({ nav, badges, user, tour = null, childr
 
       {/* Sidebar — desktop (lg+) */}
       <aside
+        id={SIDEBAR_ID}
         className={cx(
           'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[84px]' : 'w-[280px]',
@@ -249,6 +241,7 @@ export default function StaffShellFrame({ nav, badges, user, tour = null, childr
             onClick={toggleCollapsed}
             aria-label={collapsed ? 'ขยายเมนู' : undefined}
             aria-expanded={!collapsed}
+            aria-controls={SIDEBAR_ID}
             className={cx(collapsed ? 'mx-auto flex' : 'w-full justify-start text-muted-foreground')}
           >
             {collapsed ? <ChevronsRight aria-hidden="true" /> : <><ChevronsLeft aria-hidden="true" /> ย่อเมนู</>}
