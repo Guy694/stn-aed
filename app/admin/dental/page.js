@@ -90,7 +90,7 @@ export default function AdminDentalPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 lg:px-8">
+    <div className="space-y-5">
       <AdminPageHeader
         icon={Stethoscope}
         title="จัดการทันตกรรม"

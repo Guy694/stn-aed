@@ -492,7 +492,7 @@ function DashboardContent() {
     <div>
       <div>
       {/* ── Page header + filters (sticks under the shell's top bar) ── */}
-      <div data-dashboard-header className="sticky top-14 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/85 lg:px-8">
+      <div data-dashboard-header className="sticky top-16 z-20 -mx-4 -mt-6 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:-mt-8 lg:px-8">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
@@ -549,7 +549,7 @@ function DashboardContent() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1400px] space-y-8 px-4 py-6 lg:px-8">
+      <div className="space-y-8 pt-6">
         {!dashboardModule && <TopicAnchorNav activeId={activeTopic} />}
 
         {showAed && <section className="space-y-5">

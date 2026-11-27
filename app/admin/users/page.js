@@ -333,7 +333,7 @@ export default function AdminUsersPage() {
   const sourceLabel = (source) => (source === 'line' ? 'LINE' : source === 'thaid' ? 'ThaiD' : 'ฟอร์ม');
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 lg:px-8">
+    <div className="space-y-5">
       <AdminPageHeader
         icon={Shield}
         title="จัดการสิทธิ์โมดูลรายบุคคล"

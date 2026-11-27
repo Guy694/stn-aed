@@ -96,7 +96,7 @@ export default async function StaffHomePage() {
   const canAed = can('manage_aed');
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 lg:px-8">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-950">{greeting()} {session.fullName || session.username}</h1>
         <p className="mt-1 text-sm text-slate-600">ภาพรวมจุดบริการสาธารณสุข จังหวัดสตูล และงานที่รอดำเนินการ</p>
