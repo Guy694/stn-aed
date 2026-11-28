@@ -17,6 +17,9 @@ const migrations = [
   'database/migrations/002_registration_email_positions.sql',
   'database/migrations/003_security_event_logs.sql',
   'database/migrations/004_health_station_survey_columns.sql',
+  'database/migrations/005_thaid_login.sql',
+  'database/migrations/006_app_settings.sql',
+  'database/migrations/007_user_facility_and_report_reporter.sql',
 ];
 
 const runnerMode = (process.env.DB_MIGRATION_RUNNER || 'auto').trim().toLowerCase();
@@ -70,6 +73,7 @@ function dockerContainerCommand(containerName) {
     args: [
       'exec',
       '-i',
+      '-e', 'MYSQL_PWD',
       containerName,
       'mysql',
       ...mysqlArgs({

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 
+import { ACTIVE_FACILITIES_SQL, resolveFacilityId } from '@/app/lib/staff-facilities';
 import { query } from '@/app/lib/db';
 import { requireAdmin } from '@/app/lib/auth-guards';
 import { writeAuditLog } from '@/app/lib/audit-log';
@@ -26,10 +27,13 @@ export async function GET() {
          u.username,
          u.full_name,
          u.role,
-         registration.facility_name,
+         u.facility_id,
+         f.name AS facility_name,
+         registration.facility_name AS registration_facility_name,
          registration.position_name,
          registration.source AS registration_source
        FROM users u
+       LEFT JOIN health_facilities f ON f.id = u.facility_id
        LEFT JOIN (
          SELECT current_registration.user_id, current_registration.facility_name, current_registration.position_name, current_registration.source
          FROM staff_registration_requests current_registration
@@ -53,6 +57,7 @@ export async function GET() {
     return NextResponse.json({
       moduleKeys: ALL_MODULE_PERMISSION_KEYS,
       users: withPermissions,
+      facilities: await query(ACTIVE_FACILITIES_SQL),
     });
   } catch (error) {
     console.error('Get admin users error:', error);
@@ -79,12 +84,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง (รหัสผ่านต้องอย่างน้อย 6 ตัวอักษร)' }, { status: 400 });
     }
 
+    const facilityId = await resolveFacilityId(query, body?.facility_id ?? null);
+    if (facilityId === undefined) return NextResponse.json({ error: 'ไม่พบหน่วยบริการที่เปิดใช้งาน' }, { status: 400 });
+
     const passwordHash = await bcrypt.hash(password, 10);
 
     const result = await query(
-      `INSERT INTO users (username, full_name, password_hash, role)
-       VALUES (?, ?, ?, ?)`,
-      [username, fullName, passwordHash, role],
+      `INSERT INTO users (username, full_name, password_hash, role, facility_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [username, fullName, passwordHash, role, facilityId],
     );
 
     const userId = result.insertId;
@@ -98,7 +106,7 @@ export async function POST(request) {
     }
 
     const users = await query(
-      `SELECT id, username, full_name, role
+      `SELECT id, username, full_name, role, facility_id
        FROM users
        WHERE id = ?
        LIMIT 1`,
@@ -114,7 +122,7 @@ export async function POST(request) {
       entityType: 'user',
       entityId: userId,
       summary: `เพิ่มผู้ใช้งาน ${username}`,
-      metadata: { role },
+      metadata: { role, facility_id: facilityId },
     });
 
     return NextResponse.json({

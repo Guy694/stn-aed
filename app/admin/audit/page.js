@@ -1,3 +1,4 @@
+import { TableRegion } from '@/app/components/ui/table-region';
 import Link from 'next/link';
 import { AlertTriangle, ChevronLeft, ChevronRight, Filter, RotateCcw, ScrollText, Search } from 'lucide-react';
 
@@ -42,14 +43,14 @@ const ACTION_DOT = {
   update_auth_settings: 'bg-violet-500',
 };
 
-const INPUT_CLASS = 'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
-const LABEL_CLASS = 'mb-1 block text-sm font-medium text-slate-700';
+const INPUT_CLASS = 'min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-brand-2 focus:outline-none focus:ring-2 focus:ring-brand-2/20';
+const LABEL_CLASS = 'mb-1 block text-sm font-medium text-foreground';
 
 const ENTITY_LABEL = {
   aed: 'AED',
   health_facility: 'หน่วยบริการ',
   dental_unit: 'ทันตกรรม',
-  health_station: 'Health Station',
+  health_station: 'สถานีสุขภาพ',
   aed_report: 'รายงาน AED',
   user: 'ผู้ใช้',
   app_setting: 'ตั้งค่าระบบ',
@@ -139,7 +140,7 @@ export default async function AdminAuditPage({ searchParams }) {
     );
   } catch (err) {
     console.error('Admin audit page error:', err);
-    error = 'ไม่สามารถโหลด Audit Logs ได้ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูลและลองใหม่';
+    error = 'ไม่สามารถโหลด ประวัติการใช้งาน ได้ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูลและลองใหม่';
   }
 
   const totalPages = Math.max(Math.ceil(total / limit), 1);
@@ -151,16 +152,16 @@ export default async function AdminAuditPage({ searchParams }) {
     <div className="space-y-5">
       <AdminPageHeader
         icon={ScrollText}
-        title="Audit Logs"
+        title="ประวัติการใช้งาน"
         description="ตรวจสอบประวัติการเพิ่ม แก้ไข ลบข้อมูล และการเปลี่ยนสิทธิ์ในระบบ"
         actions={(
-          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-            รายการที่พบ <span className="font-semibold tabular-nums text-slate-900">{total.toLocaleString('th-TH')}</span>
+          <div className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
+            รายการที่พบ <span className="font-semibold tabular-nums text-brand">{total.toLocaleString('th-TH')}</span>
           </div>
         )}
       />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4" aria-label="ตัวกรอง">
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="ตัวกรอง">
         <form className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto_auto]" action="/admin/audit">
           <div>
             <label htmlFor="audit-action" className={LABEL_CLASS}>Action</label>
@@ -204,13 +205,13 @@ export default async function AdminAuditPage({ searchParams }) {
             </select>
           </div>
           <div className="flex items-end gap-2">
-            <button type="submit" className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 lg:flex-none">
+            <button type="submit" className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand lg:flex-none">
               <Filter className="h-4 w-4" aria-hidden="true" />
               กรอง
             </button>
             <Link
               href="/admin/audit"
-              className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-background"
               title="ล้างตัวกรอง"
               aria-label="ล้างตัวกรอง"
             >
@@ -220,10 +221,10 @@ export default async function AdminAuditPage({ searchParams }) {
         </form>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="audit-table-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3">
-          <h2 id="audit-table-title" className="text-base font-semibold text-slate-900">ประวัติการดำเนินการ</h2>
-          <p className="text-sm text-slate-500">
+      <section className="rounded-xl border border-border bg-card" aria-labelledby="audit-table-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+          <h2 id="audit-table-title" className="text-base font-semibold text-brand">ประวัติการดำเนินการ</h2>
+          <p className="text-sm text-muted-foreground">
             หน้า <span className="tabular-nums">{page.toLocaleString('th-TH')}</span> จาก <span className="tabular-nums">{totalPages.toLocaleString('th-TH')}</span> · เรียงจากล่าสุดไปเก่าสุด
           </p>
         </div>
@@ -232,52 +233,52 @@ export default async function AdminAuditPage({ searchParams }) {
           <div className="px-6 py-12 text-center" role="alert">
             <AlertTriangle className="mx-auto h-8 w-8 text-amber-600" aria-hidden="true" />
             <p className="mt-3 text-sm font-medium text-amber-800">{error}</p>
-            <Link href={buildAuditHref(filterParams, { page })} className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <Link href={buildAuditHref(filterParams, { page })} className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-background">
               ลองใหม่
             </Link>
           </div>
         ) : logs.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm text-slate-600">{hasFilters ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มี audit logs'}</p>
+            <p className="text-sm text-muted-foreground">{hasFilters ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มี audit logs'}</p>
             {hasFilters && (
-              <Link href="/admin/audit" className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/audit" className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-background">
                 ล้างตัวกรอง
               </Link>
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TableRegion label="ประวัติการใช้งาน" className="">
             <table className="w-full min-w-[900px] text-left">
               <thead>
                 <tr>
-                  <th className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600">เวลา</th>
-                  <th className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600">ผู้ดำเนินการ</th>
-                  <th className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600">Action</th>
-                  <th className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600">Entity</th>
-                  <th className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600">รายละเอียด</th>
+                  <th className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">เวลา</th>
+                  <th className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">ผู้ดำเนินการ</th>
+                  <th className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">Action</th>
+                  <th className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">Entity</th>
+                  <th className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">รายละเอียด</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map((log) => {
                   const metadata = parseMetadata(log.metadata);
                   return (
-                    <tr key={log.id} className="border-t border-slate-100 align-top hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-slate-700">{formatDate(log.created_at)}</td>
-                      <td className="px-3 py-2.5 text-sm text-slate-700">
-                        <p className="font-medium text-slate-900">{log.actor_username || '-'}</p>
-                        <p className="text-xs text-slate-500">{log.actor_role || '-'}</p>
+                    <tr key={log.id} className="border-t border-border align-top hover:bg-background/70">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-foreground">{formatDate(log.created_at)}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">
+                        <p className="font-medium text-brand">{log.actor_username || '-'}</p>
+                        <p className="text-xs text-muted-foreground">{log.actor_role || '-'}</p>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">
                         <span className="inline-flex items-center gap-1.5">
                           <span className={`h-2 w-2 rounded-full ${ACTION_DOT[log.action] || 'bg-slate-400'}`} aria-hidden="true" />
                           {ACTION_LABEL[log.action] || log.action}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">
                         <p>{ENTITY_LABEL[log.entity_type] || log.entity_type}</p>
-                        <p className="text-xs tabular-nums text-slate-500">ID: {log.entity_id || '-'}</p>
+                        <p className="text-xs tabular-nums text-muted-foreground">ID: {log.entity_id || '-'}</p>
                       </td>
-                      <td className="px-3 py-2.5 text-sm text-slate-700">
+                      <td className="px-3 py-2.5 text-sm text-foreground">
                         <p>{log.summary || '-'}</p>
                         {metadata && (
                           <p className="mt-1 max-w-xl truncate font-mono text-xs text-slate-400" title={JSON.stringify(metadata)}>
@@ -290,12 +291,12 @@ export default async function AdminAuditPage({ searchParams }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
         )}
 
         {!error && totalPages > 1 && (
-          <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-500">
+          <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
               แสดง <span className="tabular-nums">{(offset + 1).toLocaleString('th-TH')} - {Math.min(offset + logs.length, total).toLocaleString('th-TH')}</span> จาก <span className="tabular-nums">{total.toLocaleString('th-TH')}</span> รายการ
             </p>
             <div className="flex items-center gap-2">
@@ -305,8 +306,8 @@ export default async function AdminAuditPage({ searchParams }) {
                 tabIndex={page <= 1 ? -1 : undefined}
                 className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
                   page <= 1
-                    ? 'pointer-events-none border-slate-100 text-slate-300'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'pointer-events-none border-border text-slate-300'
+                    : 'border-border bg-card text-foreground hover:bg-background'
                 }`}
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -318,8 +319,8 @@ export default async function AdminAuditPage({ searchParams }) {
                 tabIndex={page >= totalPages ? -1 : undefined}
                 className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
                   page >= totalPages
-                    ? 'pointer-events-none border-slate-100 text-slate-300'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'pointer-events-none border-border text-slate-300'
+                    : 'border-border bg-card text-foreground hover:bg-background'
                 }`}
               >
                 ถัดไป

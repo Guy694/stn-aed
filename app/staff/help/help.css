@@ -1,0 +1,25 @@
+@media screen {
+  [data-help-manual] [data-manual-filtered] { display: none; }
+}
+
+@media print {
+  body:has([data-help-manual]) #staff-sidebar,
+  body:has([data-help-manual]) header,
+  body:has([data-help-manual]) [role='dialog'],
+  body:has([data-help-manual]) [data-staff-tour],
+  body:has([data-help-manual]) #main > :not([data-help-manual]),
+  [data-help-manual] [data-help-screen-only],
+  [data-help-manual] button,
+  [data-help-manual] label[for='manual-search'],
+  [data-help-manual] input[type='search'],
+  [data-help-manual] summary svg {
+    display: none !important;
+  }
+
+  body:has([data-help-manual]) #main { padding: 0; }
+  [data-help-manual] { max-width: none; color: black; }
+  [data-help-manual] h2, [data-help-manual] summary { break-after: avoid; }
+  [data-help-manual] details { box-shadow: none; }
+  /* Chromium applies content-visibility:hidden to this pseudo-element for closed details. */
+  [data-help-manual] details::details-content { content-visibility: visible; }
+}

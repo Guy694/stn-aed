@@ -98,11 +98,11 @@ async function remove() {
   }
   const ids = users.map((u) => u.id);
   const idMarks = ids.map(() => '?').join(', ');
-  // aed_reports has no user FK; reports are attributed by reporter_name.
+  // Keep legacy cleanup limited to reports without an account attribution.
   const names = users.flatMap((u) => [u.username, u.full_name]);
   const nameMarks = names.map(() => '?').join(', ');
 
-  const [reports] = await db.execute(`DELETE FROM aed_reports WHERE reporter_name IN (${nameMarks})`, names);
+  const [reports] = await db.execute(`DELETE FROM aed_reports WHERE reporter_user_id IN (${idMarks}) OR (reporter_user_id IS NULL AND reporter_name IN (${nameMarks}))`, [...ids, ...names]);
   const [perms] = await db.execute(`DELETE FROM user_module_permissions WHERE user_id IN (${idMarks})`, ids);
   const [deleted] = await db.execute(`DELETE FROM users WHERE id IN (${idMarks})`, ids);
   console.log(

@@ -3,9 +3,9 @@ import { query } from '@/app/lib/db';
 import { checkRateLimit, rateLimitResponse } from '@/app/lib/rate-limit';
 import { recordRateLimitEvent } from '@/app/lib/security-events';
 import { extractClientIp, toNetworkSegment } from '@/app/lib/visit-logs';
-import { forbiddenResponse, unauthorizedResponse } from '@/app/lib/auth-guards';
-import { getUserModulePermissions } from '@/app/lib/module-permissions';
-import { getSession } from '@/app/lib/session';
+import { requireReportAccess } from '@/app/lib/aed-report-auth';
+import { reportInsertValues } from '@/app/lib/aed-report-access';
+import { parseFacilityId } from '@/app/lib/staff-facilities';
 
 const REPORT_TYPE_LABELS = {
   damaged:     'เครื่องชำรุด/เสียหาย',
@@ -82,12 +82,8 @@ function formatAedReportMessage({
 // POST /api/aed/[id]/report — staff only: reporting a machine's status is done
 // by signed-in staff (my_reports or manage_aed), not by the public.
 export async function POST(request, { params }) {
-  const session = await getSession();
-  if (!session) return unauthorizedResponse();
-  if (session.role !== 'admin') {
-    const permissions = await getUserModulePermissions(session.userId, session.role);
-    if (!permissions.my_reports && !permissions.manage_aed) return forbiddenResponse();
-  }
+  const { session, response } = await requireReportAccess();
+  if (response) return response;
 
   const rateLimitOptions = {
     keyPrefix: 'aed-report',
@@ -106,8 +102,8 @@ export async function POST(request, { params }) {
 
   try {
     const { id } = await params;
-    const aedId = parseInt(id, 10);
-    if (!aedId || isNaN(aedId)) {
+    const aedId = parseFacilityId(id);
+    if (!aedId) {
       return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
     }
 
@@ -121,22 +117,17 @@ export async function POST(request, { params }) {
     }
 
     const body = await request.json();
-    const { reporter_name, reporter_phone, report_type, description } = body;
-
-    if (!report_type || !REPORT_TYPE_LABELS[report_type]) {
+    const { report_type } = body || {};
+    if (!Object.hasOwn(REPORT_TYPE_LABELS, report_type)) {
       return NextResponse.json({ error: 'กรุณาระบุประเภทปัญหา' }, { status: 400 });
     }
-
-    // Sanitise inputs
-    const safeReporterName  = reporter_name?.toString().trim().slice(0, 255) || null;
-    const safeReporterPhone = reporter_phone?.toString().trim().slice(0, 50)  || null;
-    const safeDescription   = description?.toString().trim().slice(0, 2000)   || null;
-
-    // Insert report
+    const [account] = await query('SELECT id, full_name, facility_id FROM users WHERE id = ?', [session.userId]);
+    if (!account) return NextResponse.json({ error: 'ไม่พบบัญชีผู้ใช้' }, { status: 401 });
+    const values = reportInsertValues(aedId, account, body);
+    const [, , , safeReporterName, safeReporterPhone, , safeDescription] = values;
     const result = await query(
-      `INSERT INTO aed_reports (aed_id, reporter_name, reporter_phone, report_type, description, status)
-       VALUES (?, ?, ?, ?, ?, 'pending')`,
-      [aedId, safeReporterName, safeReporterPhone, report_type, safeDescription]
+      `INSERT INTO aed_reports (aed_id, reporter_user_id, reporter_facility_id, reporter_name, reporter_phone, report_type, description, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`, values,
     );
 
     // ── Telegram notification ──

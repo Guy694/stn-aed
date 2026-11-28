@@ -1,0 +1,25 @@
+@page aed-report { size: A4 landscape; margin: 10mm; }
+.aed-report-print { page: aed-report; display: block; padding: 1rem; color: #111; background: #fff; font-size: 0.9rem; }
+.aed-report-print h1 { font-weight: 700; font-size: 1.55em; }
+.aed-report-print h2 { font-weight: 700; margin: 0.75em 0 0.25em; break-after: avoid; }
+.aed-report-print table { width: 100%; border-collapse: collapse; }
+.aed-report-print th, .aed-report-print td { text-align: start; vertical-align: top; border: 1px solid #a5a5a5; padding: 0.35em; overflow-wrap: anywhere; }
+.aed-report-print th { background: #eee; }
+.aed-print-rows { table-layout: fixed; }
+.aed-print-rows th:first-child { width: 4%; }
+.aed-print-rows th:nth-child(6) { width: 16%; }
+.aed-print-filters dt, .aed-print-filters dd { display: inline; overflow-wrap: anywhere; }
+.aed-print-filters { display: flex; gap: 0.25em 1em; flex-wrap: wrap; }
+.aed-print-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 0.5rem; }
+.aed-print-controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.aed-print-controls button { border: 1px solid #888; border-radius: 0.5rem; padding: 0.5rem 0.75rem; cursor: pointer; }
+@media print {
+  body:has(.aed-report-print) { display: block; min-height: 0; background: #fff; }
+  body:has(.aed-report-print) > :not(.aed-report-print) { display: none !important; }
+  .aed-report-print { padding: 0; font-size: 9pt; }
+  .aed-print-controls { display: none; }
+  .aed-report-print thead { display: table-header-group; }
+  .aed-report-print tr { break-inside: avoid; }
+  .aed-print-summary { display: block; columns: 2; }
+  .aed-print-summary table { margin-bottom: 0.5rem; }
+}

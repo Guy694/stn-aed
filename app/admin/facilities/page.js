@@ -1,4 +1,5 @@
 'use client';
+import { TableRegion } from '@/app/components/ui/table-region';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -24,7 +25,7 @@ const COLUMNS = [
 ];
 
 const INPUT_CLASS =
-  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+  'min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-brand placeholder:text-slate-400 focus:border-brand-2 focus:outline-none focus:ring-2 focus:ring-brand-2/20';
 
 function toSortable(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -151,7 +152,7 @@ export default function AdminFacilitiesPage() {
       onClick={() => setActiveTab(key)}
       aria-pressed={activeTab === key}
       className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors ${
-        activeTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        activeTab === key ? 'bg-card text-brand shadow-sm' : 'text-muted-foreground hover:text-brand'
       }`}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -167,14 +168,14 @@ export default function AdminFacilitiesPage() {
         description="เพิ่ม แก้ไข ลบข้อมูลหน่วยบริการสาธารณสุข"
         actions={(
           <>
-            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600">
-              <span className="font-semibold tabular-nums text-slate-900">{facilities.length}</span>
+            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-muted-foreground">
+              <span className="font-semibold tabular-nums text-brand">{facilities.length}</span>
               หน่วยบริการ
             </span>
             <button
               type="button"
               onClick={loadFacilities}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-background hover:text-brand"
               title="รีเฟรช"
               aria-label="รีเฟรช"
             >
@@ -183,7 +184,7 @@ export default function AdminFacilitiesPage() {
             <button
               type="button"
               onClick={() => setModal({ open: true, facility: null })}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />เพิ่มหน่วยบริการ
             </button>
@@ -207,7 +208,7 @@ export default function AdminFacilitiesPage() {
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+              className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-foreground"
               title="ล้างคำค้น"
               aria-label="ล้างคำค้น"
             >
@@ -215,17 +216,17 @@ export default function AdminFacilitiesPage() {
             </button>
           )}
         </div>
-        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="มุมมอง">
+        <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label="มุมมอง">
           {viewButton('table', 'ตาราง', Table2)}
           {viewButton('map', 'แผนที่', MapIcon)}
         </div>
         {search && (
-          <span className="text-sm text-slate-500 tabular-nums">แสดง {filtered.length} / {facilities.length} รายการ</span>
+          <span className="text-sm text-muted-foreground tabular-nums">แสดง {filtered.length} / {facilities.length} รายการ</span>
         )}
       </div>
 
       {activeTab === 'table' && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <TableRegion label="หน่วยบริการ" className="surface">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -234,42 +235,42 @@ export default function AdminFacilitiesPage() {
                     key={key}
                     scope="col"
                     aria-sort={sortBy === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600"
+                    className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground"
                   >
                     <button
                       type="button"
                       onClick={() => toggleSort(key)}
-                      className="inline-flex items-center gap-1 rounded hover:text-slate-900"
+                      className="inline-flex items-center gap-1 rounded hover:text-brand"
                     >
                       {label}
                       <SortIcon active={sortBy === key} dir={sortDir} />
                     </button>
                   </th>
                 ))}
-                <th scope="col" className="w-24 whitespace-nowrap bg-slate-50 px-3 py-2.5 text-right text-xs font-medium text-slate-600">จัดการ</th>
+                <th scope="col" className="w-24 whitespace-nowrap bg-background px-3 py-2.5 text-right text-xs font-medium text-muted-foreground">จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={`sk-${i}`} className="border-t border-slate-100">
+                  <tr key={`sk-${i}`} className="border-t border-border">
                     {Array.from({ length: COLUMNS.length + 1 }).map((__, j) => (
                       <td key={j} className="px-3 py-3">
-                        <div className="h-4 animate-pulse rounded bg-slate-100" />
+                        <div className="h-4 animate-pulse rounded bg-muted" />
                       </td>
                     ))}
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
-                <tr className="border-t border-slate-100">
+                <tr className="border-t border-border">
                   <td colSpan={COLUMNS.length + 1} className="px-3 py-16 text-center">
-                    <p className="text-sm text-slate-600">{search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล'}</p>
+                    <p className="text-sm text-muted-foreground">{search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล'}</p>
                     {search ? (
-                      <button type="button" onClick={() => setSearch('')} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                      <button type="button" onClick={() => setSearch('')} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background">
                         ล้างคำค้น
                       </button>
                     ) : (
-                      <button type="button" onClick={() => setModal({ open: true, facility: null })} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700">
+                      <button type="button" onClick={() => setModal({ open: true, facility: null })} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand">
                         <Plus className="h-4 w-4" aria-hidden="true" />เพิ่มหน่วยบริการ
                       </button>
                     )}
@@ -277,18 +278,18 @@ export default function AdminFacilitiesPage() {
                 </tr>
               ) : (
                 filtered.map((f) => (
-                  <tr key={f.id} className="border-t border-slate-100 hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5 text-sm tabular-nums text-slate-500">{f.id}</td>
-                    <td className="px-3 py-2.5 text-sm font-medium text-slate-900">{f.name}</td>
-                    <td className="px-3 py-2.5 text-sm text-slate-700">{f.typecode || '-'}</td>
-                    <td className="px-3 py-2.5 text-sm text-slate-700">{f.district_name || '-'}</td>
-                    <td className="px-3 py-2.5 text-sm text-slate-700">{f.tambon || '-'}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-slate-600">
+                  <tr key={f.id} className="border-t border-border hover:bg-background/70">
+                    <td className="px-3 py-2.5 text-sm tabular-nums text-muted-foreground">{f.id}</td>
+                    <td className="px-3 py-2.5 text-sm font-medium text-brand">{f.name}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{f.typecode || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{f.district_name || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{f.tambon || '-'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-muted-foreground">
                       {f.lat != null && f.lon != null
                         ? `${parseFloat(f.lat).toFixed(4)}, ${parseFloat(f.lon).toFixed(4)}`
                         : <span className="text-amber-700">ไม่มีพิกัด</span>}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">
                       <span className="inline-flex items-center gap-1.5">
                         <span className={`h-2 w-2 rounded-full ${f.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden="true" />
                         {f.is_active ? 'ใช้งาน' : 'ปิด'}
@@ -299,7 +300,7 @@ export default function AdminFacilitiesPage() {
                         <button
                           type="button"
                           onClick={() => setModal({ open: true, facility: f })}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-background"
                           title="แก้ไข"
                           aria-label={`แก้ไข ${f.name || ''}`.trim()}
                         >
@@ -308,7 +309,7 @@ export default function AdminFacilitiesPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteConfirm(f)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                           title="ลบ"
                           aria-label={`ลบ ${f.name || ''}`.trim()}
                         >
@@ -321,11 +322,11 @@ export default function AdminFacilitiesPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableRegion>
       )}
 
       {activeTab === 'map' && (
-        <div className="h-[calc(100vh-260px)] min-h-[420px] overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="h-[calc(100vh-260px)] min-h-[420px] overflow-hidden rounded-xl border border-border bg-card">
           <MapView facilities={filtered} showLayers={true} />
         </div>
       )}
@@ -337,27 +338,27 @@ export default function AdminFacilitiesPage() {
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="facility-delete-title">
           <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={() => setDeleteConfirm(null)} />
-          <div className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 id="facility-delete-title" className="text-lg font-semibold text-slate-900">ยืนยันการลบ</h3>
-              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="ปิด">
+          <div className="relative w-full max-w-sm rounded-2xl border border-border bg-card shadow-card">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h3 id="facility-delete-title" className="text-lg font-semibold text-brand">ยืนยันการลบ</h3>
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-brand" aria-label="ปิด">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <div className="space-y-2 px-5 py-4">
-              <p className="text-sm text-slate-700">คุณต้องการลบ &quot;<strong className="font-semibold text-slate-900">{deleteConfirm.name}</strong>&quot; ใช่ไหม?</p>
-              <p className="text-sm text-slate-500">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+              <p className="text-sm text-foreground">คุณต้องการลบ &quot;<strong className="font-semibold text-brand">{deleteConfirm.name}</strong>&quot; ใช่ไหม?</p>
+              <p className="text-sm text-muted-foreground">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">ยกเลิก</button>
-              <button type="button" onClick={() => handleDelete(deleteConfirm.id)} className="inline-flex min-h-10 items-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700">ลบข้อมูล</button>
+            <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background">ยกเลิก</button>
+              <button type="button" onClick={() => handleDelete(deleteConfirm.id)} className="inline-flex min-h-10 items-center rounded-xl bg-danger-soft px-4 text-sm font-semibold text-danger hover:bg-danger/15">ลบข้อมูล</button>
             </div>
           </div>
         </div>
       )}
 
       {toast && (
-        <div role="status" className={`fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm font-medium shadow-lg ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
+        <div role="status" className={`fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm font-medium shadow-lg ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
           {toast.type === 'success' ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : <AlertCircle className="h-4 w-4" aria-hidden="true" />}
           {toast.message}
         </div>

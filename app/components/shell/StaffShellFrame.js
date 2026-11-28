@@ -2,7 +2,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import GuidedTour from '@/app/components/help/GuidedTour';
 import {
   AlertTriangle, BarChart3, Building2, ChevronsLeft, ChevronsRight, Compass, HeartPulse, Home,
   LifeBuoy, LogOut, Map, Menu, RadioTower, ScrollText, Settings2, Stethoscope, Users, X,
@@ -158,6 +159,7 @@ function LogoutButton({ collapsed, onClick }) {
       variant="destructive"
       size={collapsed ? 'icon' : 'default'}
       onClick={onClick}
+      data-tour="nav-logout"
       aria-label={collapsed ? 'ออกจากระบบ' : undefined}
       className={cx(collapsed ? 'mx-auto flex' : 'w-full justify-start')}
     >
@@ -167,7 +169,7 @@ function LogoutButton({ collapsed, onClick }) {
   );
 }
 
-export default function StaffShellFrame({ nav, badges, user, tour = null, initialCollapsed = false, children }) {
+export default function StaffShellFrame({ nav, badges, user, permissions, initialCollapsed = false, children }) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
@@ -267,7 +269,12 @@ export default function StaffShellFrame({ nav, badges, user, tour = null, initia
               <NavList {...navProps} collapsed={false} onNavigate={closeDrawer} />
             </div>
             <div className="flex-none space-y-2 border-t border-border p-3">
-              <TourButton collapsed={false} onClick={() => { closeDrawer(); startGuidedTour(); }} />
+              <TourButton collapsed={false} onClick={() => {
+                // The tour moves focus into its dialog; don't restore it to the drawer toggle.
+                wasOpen.current = false;
+                closeDrawer();
+                startGuidedTour();
+              }} />
               <UserBox user={user} collapsed={false} />
               <LogoutButton collapsed={false} onClick={logout} />
             </div>
@@ -295,7 +302,9 @@ export default function StaffShellFrame({ nav, badges, user, tour = null, initia
           {children}
         </main>
       </div>
-      {tour}
+      <Suspense fallback={null}>
+        <GuidedTour key={user.id} user={user} permissions={permissions} />
+      </Suspense>
     </div>
   );
 }

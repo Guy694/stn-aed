@@ -8,8 +8,8 @@ import { buildStaffNav } from '@/app/lib/staff-nav';
 import { getNavBadges } from '@/app/lib/staff-summary';
 
 // One shell for every signed-in user (admin and staff). The menu only lists
-// what this account may open. `tour` is an optional slot rendered inside the frame.
-export default async function StaffShell({ children, tour = null }) {
+// what this account may open.
+export default async function StaffShell({ children }) {
   const session = await getSession();
   if (!session) redirect('/login');
 
@@ -27,7 +27,7 @@ export default async function StaffShell({ children, tour = null }) {
   };
 
   return (
-    <StaffShellFrame nav={nav} badges={badges} user={user} permissions={permissions} tour={tour} initialCollapsed={initialCollapsed}>
+    <StaffShellFrame nav={nav} badges={badges} user={user} permissions={permissions} initialCollapsed={initialCollapsed}>
       {children}
     </StaffShellFrame>
   );

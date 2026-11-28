@@ -7,6 +7,8 @@ import {
   PackageSearch, HelpCircle, Clock, RefreshCw, MapPin,
 } from 'lucide-react';
 
+import { StatusBadge } from '@/app/components/ui/status-badge';
+import { formatThaiDate, dash } from '@/app/lib/format';
 import { apiFetch } from '@/app/lib/client-api';
 
 const REPORT_TYPE_CONFIG = {
@@ -14,7 +16,7 @@ const REPORT_TYPE_CONFIG = {
   maintenance: { label: 'ต้องการบำรุงรักษา',        icon: Wrench,        iconCls: 'text-amber-600' },
   battery:     { label: 'แบตเตอรี่หมด/ใกล้หมด',    icon: BatteryLow,    iconCls: 'text-orange-600' },
   missing:     { label: 'เครื่องหาย/สูญหาย',        icon: PackageSearch, iconCls: 'text-rose-600' },
-  other:       { label: 'อื่นๆ',                     icon: HelpCircle,    iconCls: 'text-slate-500' },
+  other:       { label: 'อื่นๆ',                     icon: HelpCircle,    iconCls: 'text-muted-foreground' },
 };
 
 const STATUS_CONFIG = {
@@ -23,20 +25,20 @@ const STATUS_CONFIG = {
   resolved:    { label: 'แก้ไขแล้ว',      dot: 'bg-emerald-500', text: 'text-emerald-700' },
 };
 
-const INPUT_CLS = 'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
-const BTN_SECONDARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50';
-const ICON_BTN = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900';
+const INPUT_CLS = 'min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-brand placeholder-slate-400 focus:border-brand-2 focus:outline-none focus:ring-2 focus:ring-brand-2/20';
+const BTN_SECONDARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background';
+const ICON_BTN = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-background hover:text-brand';
 
 function SkeletonList({ rows = 6 }) {
   return (
-    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white" aria-busy="true">
+    <ul className="divide-y divide-border rounded-xl border border-border bg-card" aria-busy="true">
       {Array.from({ length: rows }).map((_, i) => (
         <li key={i} className="flex items-center gap-3 px-4 py-3">
           <div className="flex-1 space-y-2">
-            <span className="block h-4 w-56 max-w-full animate-pulse rounded bg-slate-100" />
-            <span className="block h-3 w-32 animate-pulse rounded bg-slate-100" />
+            <span className="block h-4 w-56 max-w-full animate-pulse rounded bg-muted" />
+            <span className="block h-3 w-32 animate-pulse rounded bg-muted" />
           </div>
-          <span className="h-10 w-24 animate-pulse rounded-xl bg-slate-100" />
+          <span className="h-10 w-24 animate-pulse rounded-xl bg-muted" />
         </li>
       ))}
     </ul>
@@ -44,7 +46,7 @@ function SkeletonList({ rows = 6 }) {
 }
 
 export default function MyReportsPage() {
-  const [, setUser] = useState(null);
+  const [openCounts, setOpenCounts] = useState({});
   const [aedList, setAedList] = useState([]);
   const [aedSearch, setAedSearch] = useState('');
   const [aedLoading, setAedLoading] = useState(true);
@@ -66,6 +68,13 @@ export default function MyReportsPage() {
     setAedLoading(false);
   }
 
+  async function loadOpenCounts() {
+    try {
+      const res = await apiFetch('/api/aed/open-report-counts');
+      if (res.ok) setOpenCounts(await res.json());
+    } catch {}
+  }
+
   async function loadReports() {
     setReportsLoading(true);
     try {
@@ -79,9 +88,10 @@ export default function MyReportsPage() {
   }
 
   useEffect(() => {
-    apiFetch(`/api/auth/me`).then((r) => r.ok ? r.json() : null).then(setUser).catch(() => {});
+
     queueMicrotask(() => {
       loadAed();
+      loadOpenCounts();
       loadReports();
     });
   }, []);
@@ -123,7 +133,7 @@ export default function MyReportsPage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="แจ้งรายงาน AED">
+      <div className="flex gap-1 border-b border-border" role="tablist" data-tour="reports-tabs" aria-label="แจ้งรายงาน AED">
         {tabs.map(({ key, label, icon: Icon, count, alert }) => {
           const selected = activeTab === key;
           return (
@@ -136,13 +146,13 @@ export default function MyReportsPage() {
               aria-controls={`my-reports-panel-${key}`}
               onClick={() => setActiveTab(key)}
               className={`-mb-px inline-flex min-h-10 flex-none items-center gap-2 border-b-2 px-3 text-sm font-medium ${
-                selected ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-600 hover:text-slate-900'
+                selected ? 'border-brand text-brand' : 'border-transparent text-muted-foreground hover:text-brand'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
               {count != null && (
-                <span className="hidden rounded-full bg-slate-100 px-2 text-xs tabular-nums text-slate-700 sm:inline">{count}</span>
+                <span className="hidden rounded-full bg-muted px-2 text-xs tabular-nums text-foreground sm:inline">{count}</span>
               )}
               {alert > 0 && (
                 <span className="rounded-full bg-red-600 px-2 text-xs font-semibold tabular-nums text-white" title={`${alert} รอดำเนินการ`}>
@@ -158,7 +168,7 @@ export default function MyReportsPage() {
       {activeTab === 'report' && (
         <div id="my-reports-panel-report" role="tabpanel" aria-labelledby="my-reports-tab-report" className="space-y-4">
           {/* Toolbar */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="surface flex flex-wrap items-center gap-3 p-3" data-tour="reports-search">
             <div className="relative w-full sm:max-w-sm sm:flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               <input
@@ -175,13 +185,13 @@ export default function MyReportsPage() {
                   onClick={() => setAedSearch('')}
                   aria-label="ล้างคำค้นหา"
                   title="ล้างคำค้นหา"
-                  className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-muted hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                 </button>
               )}
             </div>
-            <span className="text-sm tabular-nums text-slate-500">
+            <span className="text-sm tabular-nums text-muted-foreground">
               {filteredAed.length} จุด {aedSearch ? `(ค้นหา: "${aedSearch}")` : ''}
             </span>
           </div>
@@ -189,23 +199,24 @@ export default function MyReportsPage() {
           {aedLoading ? (
             <SkeletonList />
           ) : filteredAed.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center">
+            <div className="rounded-xl border border-border bg-card px-4 py-16 text-center">
               <Zap className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-              <p className="mt-2 text-sm text-slate-600">ไม่พบข้อมูล AED</p>
+              <p className="mt-2 text-sm text-muted-foreground">ไม่พบข้อมูล AED</p>
               {aedSearch && (
                 <button type="button" onClick={() => setAedSearch('')} className={`${BTN_SECONDARY} mt-3`}>ล้างคำค้นหา</button>
               )}
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {filteredAed.map((aed) => {
                 const place = [aed.tambon_name, aed.district_name].filter(Boolean).join(' · ');
                 return (
-                  <li key={aed.id} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50/70">
+                  <li key={aed.id} className="flex items-center gap-3 px-4 py-3 hover:bg-background/70">
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-medium text-slate-900">{aed.location_name}</p>
+                      <p className="line-clamp-2 text-sm font-medium text-brand">{aed.location_name}</p>
+                      {openCounts[aed.id] > 0 && <StatusBadge size="sm" tone="warning" icon={AlertTriangle}>มีรายงานค้าง ({openCounts[aed.id]})</StatusBadge>}
                       {place && (
-                        <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                           <MapPin className="h-3 w-3 flex-none" aria-hidden="true" />
                           <span className="truncate">{place}</span>
                         </p>
@@ -213,7 +224,7 @@ export default function MyReportsPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setReportModal(aed)}
+                      onClick={() => setReportModal(aed)} data-tour="reports-report-btn"
                       aria-label={`แจ้งปัญหา ${aed.location_name}`}
                       className={`${BTN_SECONDARY} flex-none px-3`}
                     >
@@ -227,30 +238,30 @@ export default function MyReportsPage() {
           )}
 
           {!aedLoading && filteredAed.length === 50 && (
-            <p className="text-center text-sm text-slate-500">แสดงผล 50 รายการแรก กรุณาค้นหาเพื่อกรอง</p>
+            <p className="text-center text-sm text-muted-foreground">แสดงผล 50 รายการแรก กรุณาค้นหาเพื่อกรอง</p>
           )}
         </div>
       )}
 
       {/* ─── History Tab ─── */}
       {activeTab === 'history' && (
-        <div id="my-reports-panel-history" role="tabpanel" aria-labelledby="my-reports-tab-history" className="space-y-4">
-          <p className="text-sm text-slate-500">รายการแจ้งปัญหาทั้งหมด (<span className="tabular-nums">{reports.length}</span>)</p>
+        <div id="my-reports-panel-history" data-tour="reports-list" role="tabpanel" aria-labelledby="my-reports-tab-history" className="space-y-4">
+          <p className="text-sm text-muted-foreground">รายการแจ้งปัญหาทั้งหมด (<span className="tabular-nums">{reports.length}</span>)</p>
 
           {reportsLoading && reports.length === 0 ? (
             <SkeletonList rows={4} />
           ) : reports.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center">
+            <div className="rounded-xl border border-border bg-card px-4 py-16 text-center">
               <Clock className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-              <p className="mt-2 text-sm text-slate-600">ยังไม่มีประวัติการแจ้ง</p>
+              <p className="mt-2 text-sm text-muted-foreground">ยังไม่มีประวัติการแจ้ง</p>
               <button type="button" onClick={() => setActiveTab('report')} className={`${BTN_SECONDARY} mt-3`}>
                 <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />แจ้งปัญหาเครื่อง AED
               </button>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {reports.map((r) => {
-                const sc = STATUS_CONFIG[r.status] || { label: r.status, dot: 'bg-slate-400', text: 'text-slate-600' };
+                const sc = STATUS_CONFIG[r.status] || { label: r.status, dot: 'bg-slate-400', text: 'text-muted-foreground' };
                 const tc = REPORT_TYPE_CONFIG[r.report_type];
                 const TypeIcon = tc?.icon;
                 return (
@@ -261,21 +272,22 @@ export default function MyReportsPage() {
                         {sc.label}
                       </span>
                       {tc && TypeIcon && (
-                        <span className="inline-flex items-center gap-1.5 text-slate-700">
+                        <span className="inline-flex items-center gap-1.5 text-foreground">
                           <TypeIcon className={`h-4 w-4 ${tc.iconCls}`} aria-hidden="true" />
                           {tc.label}
                         </span>
                       )}
-                      <span className="text-xs tabular-nums text-slate-500 sm:ml-auto">
-                        #{r.id} · {new Date(r.created_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}
+                      <span className="text-xs tabular-nums text-muted-foreground sm:ml-auto">
+                        #{r.id} · {formatThaiDate(r.created_at)}
                       </span>
                     </div>
-                    <p className="text-sm font-medium text-slate-900">
+                    <p className="text-sm font-medium text-brand">
                       {r.location_name}
-                      {r.district_name && <span className="font-normal text-slate-500"> · อำเภอ {r.district_name}</span>}
+                      {r.district_name && <span className="font-normal text-muted-foreground"> · อำเภอ {r.district_name}</span>}
                     </p>
+                    <p className="text-sm text-muted-foreground">ผู้แจ้ง: {dash(r.reporter_name)} · หน่วย: {dash(r.reporter_facility_name)}</p>
                     {r.description && (
-                      <p className="text-sm text-slate-600">{r.description}</p>
+                      <p className="text-sm text-muted-foreground">{r.description}</p>
                     )}
                     {r.admin_note && (
                       <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
@@ -297,6 +309,7 @@ export default function MyReportsPage() {
           onClose={() => {
             setReportModal(null);
             loadReports();
+            loadOpenCounts();
           }}
         />
       )}

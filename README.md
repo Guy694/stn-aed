@@ -79,7 +79,12 @@ mysql -u <user> -p <database> < database/migrations/001_runtime_tables.sql
 mysql -u <user> -p <database> < database/migrations/002_registration_email_positions.sql
 mysql -u <user> -p <database> < database/migrations/003_security_event_logs.sql
 mysql -u <user> -p <database> < database/migrations/004_health_station_survey_columns.sql
+mysql -u <user> -p <database> < database/migrations/005_thaid_login.sql
+mysql -u <user> -p <database> < database/migrations/006_app_settings.sql
+mysql -u <user> -p <database> < database/migrations/007_user_facility_and_report_reporter.sql
 ```
+
+ก่อนนำเวอร์ชันที่มีประวัติการแจ้งปัญหา AED ขึ้นใช้งาน ให้สำรองฐาน `stn_aed` และรัน migration 007 ก่อนสลับแอปเป็นเวอร์ชันใหม่ ไฟล์นี้เพิ่มหน่วยบริการของบัญชีและข้อมูลอ้างอิงผู้แจ้งในรายงานเดิม ไม่ต้องรัน seed ใหม่
 
 ถ้า MySQL รันใน Docker:
 

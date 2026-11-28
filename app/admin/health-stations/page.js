@@ -1,4 +1,5 @@
 'use client';
+import { TableRegion } from '@/app/components/ui/table-region';
 import { useCallback, useEffect, useState } from 'react';
 import HealthStationModal from '@/app/components/HealthStationModal';
 import {
@@ -24,7 +25,7 @@ const EQUIPMENT_STATUS_FIELDS = [
 const COLUMNS = ['#', 'รหัส', 'ชื่อสถานี', 'อำเภอ', 'ตำบล', 'ประเภท', 'นำร่อง', 'เครื่องมือ', 'เปิดบริการ', 'พิกัด'];
 
 const INPUT_CLASS =
-  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
+  'min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-brand placeholder:text-slate-400 focus:border-brand-2 focus:outline-none focus:ring-2 focus:ring-brand-2/20';
 
 function equipmentDot(count) {
   if (count >= 7) return 'bg-emerald-500';
@@ -51,10 +52,10 @@ export default function AdminHealthStationsPage() {
     try {
       const res = await apiFetch(`/api/health-stations`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'โหลดข้อมูล Health Station ไม่สำเร็จ');
+      if (!res.ok) throw new Error(data?.error || 'โหลดข้อมูล สถานีสุขภาพ ไม่สำเร็จ');
       if (Array.isArray(data)) setList(data);
     } catch (error) {
-      showToast(error?.message || 'โหลดข้อมูล Health Station ไม่สำเร็จ', 'error');
+      showToast(error?.message || 'โหลดข้อมูล สถานีสุขภาพ ไม่สำเร็จ', 'error');
     }
     setLoading(false);
   }, [showToast]);
@@ -81,14 +82,14 @@ export default function AdminHealthStationsPage() {
       return [saved, ...prev];
     });
     setModal({ open: false, station: null });
-    showToast(modal.station?.id ? 'แก้ไข Health Station สำเร็จ' : 'เพิ่ม Health Station สำเร็จ');
+    showToast(modal.station?.id ? 'แก้ไข สถานีสุขภาพ สำเร็จ' : 'เพิ่ม สถานีสุขภาพ สำเร็จ');
   };
 
   const handleDelete = async (id) => {
     const res = await apiFetch(`/api/health-stations/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setList((prev) => prev.filter((h) => h.id !== id));
-      showToast('ลบ Health Station สำเร็จ', 'success');
+      showToast('ลบ สถานีสุขภาพ สำเร็จ', 'success');
     } else {
       showToast('เกิดข้อผิดพลาดในการลบ', 'error');
     }
@@ -108,18 +109,18 @@ export default function AdminHealthStationsPage() {
     <div className="space-y-5">
       <AdminPageHeader
         icon={RadioTower}
-        title="จัดการ Health Station"
-        description="เพิ่ม แก้ไข และลบข้อมูลสถานี Health Station"
+        title="จัดการ สถานีสุขภาพ"
+        description="เพิ่ม แก้ไข และลบข้อมูลสถานี สถานีสุขภาพ"
         actions={(
           <>
-            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600">
-              <span className="font-semibold tabular-nums text-slate-900">{list.length}</span>
+            <span className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-muted-foreground">
+              <span className="font-semibold tabular-nums text-brand">{list.length}</span>
               สถานี
             </span>
             <button
               type="button"
               onClick={loadList}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-background hover:text-brand"
               title="รีเฟรช"
               aria-label="รีเฟรช"
             >
@@ -127,18 +128,18 @@ export default function AdminHealthStationsPage() {
             </button>
             <button
               type="button"
-              onClick={() => setModal({ open: true, station: null })}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
+              data-tour="hs-add" onClick={() => setModal({ open: true, station: null })}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              เพิ่ม Health Station
+              เพิ่ม สถานีสุขภาพ
             </button>
           </>
         )}
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="surface flex flex-wrap items-center gap-3 p-3" data-tour="hs-list">
         <div className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
@@ -146,14 +147,14 @@ export default function AdminHealthStationsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหารหัส, ชื่อสถานี, อำเภอ, ตำบล..."
-            aria-label="ค้นหา Health Station"
+            aria-label="ค้นหา สถานีสุขภาพ"
             className={`${INPUT_CLASS} pl-9 pr-10`}
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+              className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-foreground"
               title="ล้างคำค้น"
               aria-label="ล้างคำค้น"
             >
@@ -161,42 +162,42 @@ export default function AdminHealthStationsPage() {
             </button>
           )}
         </div>
-        {search && <span className="text-sm text-slate-500 tabular-nums">แสดง {filtered.length} / {list.length} รายการ</span>}
+        {search && <span className="text-sm text-muted-foreground tabular-nums">แสดง {filtered.length} / {list.length} รายการ</span>}
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <TableRegion label="สถานีสุขภาพ" className="surface">
         <table className="w-full text-sm">
           <thead>
             <tr>
               {COLUMNS.map((label) => (
-                <th key={label} scope="col" className="whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600">
+                <th key={label} scope="col" className="whitespace-nowrap bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
                   {label}
                 </th>
               ))}
-              <th scope="col" className="w-24 whitespace-nowrap bg-slate-50 px-3 py-2.5 text-right text-xs font-medium text-slate-600">จัดการ</th>
+              <th scope="col" className="w-24 whitespace-nowrap bg-background px-3 py-2.5 text-right text-xs font-medium text-muted-foreground">จัดการ</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => (
-                <tr key={`sk-${i}`} className="border-t border-slate-100">
+                <tr key={`sk-${i}`} className="border-t border-border">
                   {Array.from({ length: COLUMNS.length + 1 }).map((__, j) => (
-                    <td key={j} className="px-3 py-3"><div className="h-4 animate-pulse rounded bg-slate-100" /></td>
+                    <td key={j} className="px-3 py-3"><div className="h-4 animate-pulse rounded bg-muted" /></td>
                   ))}
                 </tr>
               ))
             ) : filtered.length === 0 ? (
-              <tr className="border-t border-slate-100">
+              <tr className="border-t border-border">
                 <td colSpan={COLUMNS.length + 1} className="px-3 py-16 text-center">
-                  <p className="text-sm text-slate-600">{search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล Health Station'}</p>
+                  <p className="text-sm text-muted-foreground">{search ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล สถานีสุขภาพ'}</p>
                   {search ? (
-                    <button type="button" onClick={() => setSearch('')} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <button type="button" onClick={() => setSearch('')} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background">
                       ล้างคำค้น
                     </button>
                   ) : (
-                    <button type="button" onClick={() => setModal({ open: true, station: null })} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700">
-                      <Plus className="h-4 w-4" aria-hidden="true" />เพิ่ม Health Station
+                    <button type="button" onClick={() => setModal({ open: true, station: null })} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand">
+                      <Plus className="h-4 w-4" aria-hidden="true" />เพิ่ม สถานีสุขภาพ
                     </button>
                   )}
                 </td>
@@ -206,17 +207,17 @@ export default function AdminHealthStationsPage() {
                 const equipCount = EQUIPMENT_STATUS_FIELDS.filter((field) => h[field] === 'working').length;
                 const brokenCount = EQUIPMENT_STATUS_FIELDS.filter((field) => h[field] === 'broken').length;
                 return (
-                  <tr key={h.id} className="border-t border-slate-100 hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5 text-sm tabular-nums text-slate-500">{h.id}</td>
-                    <td className="px-3 py-2.5 text-sm tabular-nums text-slate-600">{h.facility_code || '-'}</td>
-                    <td className="px-3 py-2.5 text-sm font-medium text-slate-900">{h.station_name}</td>
-                    <td className="px-3 py-2.5 text-sm text-slate-700">{h.district_name || '-'}</td>
-                    <td className="px-3 py-2.5 text-sm text-slate-700">{h.tambon_name || '-'}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                  <tr key={h.id} className="border-t border-border hover:bg-background/70">
+                    <td className="px-3 py-2.5 text-sm tabular-nums text-muted-foreground">{h.id}</td>
+                    <td className="px-3 py-2.5 text-sm tabular-nums text-muted-foreground">{h.facility_code || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm font-medium text-brand">{h.station_name}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{h.district_name || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{h.tambon_name || '-'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">
                       {h.service_unit_type || (h.station_type === 'rphst' ? 'รพ.สต.' : 'ชุมชน')}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">{h.is_pilot ? 'ใช่' : 'ไม่ใช่'}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">{h.is_pilot ? 'ใช่' : 'ไม่ใช่'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">
                       <span className="inline-flex items-center gap-1.5" title={`ใช้งานได้ ${equipCount} จาก 9 รายการ`}>
                         <span className={`h-2 w-2 rounded-full ${equipmentDot(equipCount)}`} aria-hidden="true" />
                         <span className="tabular-nums">{equipCount}/9</span>
@@ -225,13 +226,13 @@ export default function AdminHealthStationsPage() {
                         <span className="ml-2 text-amber-700">ชำรุด <span className="tabular-nums">{brokenCount}</span></span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm text-foreground">
                       <span className="inline-flex items-center gap-1.5">
                         <span className={`h-2 w-2 rounded-full ${h.is_open ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden="true" />
                         {h.is_open ? 'เปิด' : 'ปิด'}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-slate-600">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-sm tabular-nums text-muted-foreground">
                       {h.lat != null && h.lon != null
                         ? `${parseFloat(h.lat).toFixed(4)}, ${parseFloat(h.lon).toFixed(4)}`
                         : (
@@ -244,8 +245,8 @@ export default function AdminHealthStationsPage() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setModal({ open: true, station: h })}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                          data-tour="hs-edit" onClick={() => setModal({ open: true, station: h })}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-background"
                           title="แก้ไข"
                           aria-label={`แก้ไข ${h.station_name || ''}`.trim()}
                         >
@@ -254,7 +255,7 @@ export default function AdminHealthStationsPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteConfirm(h)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                           title="ลบ"
                           aria-label={`ลบ ${h.station_name || ''}`.trim()}
                         >
@@ -268,7 +269,7 @@ export default function AdminHealthStationsPage() {
             )}
           </tbody>
         </table>
-      </div>
+      </TableRegion>
 
       {/* Add/Edit Modal */}
       {modal.open && (
@@ -279,22 +280,22 @@ export default function AdminHealthStationsPage() {
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="hs-delete-title">
           <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={() => setDeleteConfirm(null)} />
-          <div className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 id="hs-delete-title" className="text-lg font-semibold text-slate-900">ยืนยันการลบ</h3>
-              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="ปิด">
+          <div className="relative w-full max-w-sm rounded-2xl border border-border bg-card shadow-card">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h3 id="hs-delete-title" className="text-lg font-semibold text-brand">ยืนยันการลบ</h3>
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-brand" aria-label="ปิด">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <div className="space-y-2 px-5 py-4">
-              <p className="text-sm text-slate-700">
-                คุณต้องการลบ &quot;<strong className="font-semibold text-slate-900">{deleteConfirm.station_name}</strong>&quot; ใช่ไหม?
+              <p className="text-sm text-foreground">
+                คุณต้องการลบ &quot;<strong className="font-semibold text-brand">{deleteConfirm.station_name}</strong>&quot; ใช่ไหม?
               </p>
-              <p className="text-sm text-slate-500">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+              <p className="text-sm text-muted-foreground">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">ยกเลิก</button>
-              <button type="button" onClick={() => handleDelete(deleteConfirm.id)} className="inline-flex min-h-10 items-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700">ลบข้อมูล</button>
+            <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background">ยกเลิก</button>
+              <button type="button" onClick={() => handleDelete(deleteConfirm.id)} className="inline-flex min-h-10 items-center rounded-xl bg-danger-soft px-4 text-sm font-semibold text-danger hover:bg-danger/15">ลบข้อมูล</button>
             </div>
           </div>
         </div>
@@ -302,7 +303,7 @@ export default function AdminHealthStationsPage() {
 
       {/* Toast */}
       {toast && (
-        <div role="status" className={`fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm font-medium shadow-lg ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
+        <div role="status" className={`fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm font-medium shadow-lg ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
           {toast.type === 'success' ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : <AlertCircle className="h-4 w-4" aria-hidden="true" />}
           {toast.message}
         </div>

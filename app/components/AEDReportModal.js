@@ -2,6 +2,9 @@
 import { useEffect, useState } from 'react';
 import { X, AlertTriangle, Wrench, PackageSearch, BatteryLow, HelpCircle, CheckCircle2, Send } from 'lucide-react';
 
+import { formatThaiDate, dash } from '@/app/lib/format';
+import { Notice } from '@/app/components/ui/notice';
+import { StatusBadge } from '@/app/components/ui/status-badge';
 import { apiFetch } from '@/app/lib/client-api';
 
 const REPORT_TYPES = [
@@ -19,7 +22,9 @@ const LABEL_CLS = 'mb-1.5 block text-sm font-medium text-slate-700';
 export default function AEDReportModal({ aed, onClose }) {
   const [reportType, setReportType]   = useState('');
   const [description, setDescription] = useState('');
-  const [name, setName]               = useState('');
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState(false);
+  const openCount = history?.reports.filter((r) => r.status === 'pending' || r.status === 'in_progress').length;
   const [phone, setPhone]             = useState('');
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState('');
@@ -30,6 +35,14 @@ export default function AEDReportModal({ aed, onClose }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiFetch(`/api/aed/${aed.id}/reports`, { signal: controller.signal })
+      .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
+      .then(setHistory).catch(() => { if (!controller.signal.aborted) setHistoryError(true); });
+    return () => controller.abort();
+  }, [aed.id]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,7 +56,6 @@ export default function AEDReportModal({ aed, onClose }) {
         body: JSON.stringify({
           report_type:    reportType,
           description:    description.trim() || undefined,
-          reporter_name:  name.trim()  || undefined,
           reporter_phone: phone.trim() || undefined,
         }),
       });
@@ -98,7 +110,7 @@ export default function AEDReportModal({ aed, onClose }) {
             </span>
             <div>
               <p className="text-base font-semibold text-slate-900">แจ้งปัญหาสำเร็จ</p>
-              <p className="mt-1 text-sm text-slate-600">ระบบส่งการแจ้งเตือนไปยังผู้ดูแลแล้ว<br />ขอบคุณที่ช่วยรายงานปัญหา</p>
+              <p className="mt-1 text-sm text-slate-600">บันทึกรายงานแล้ว ขอบคุณที่ช่วยรายงานปัญหา</p>
             </div>
             <button
               type="button"
@@ -111,6 +123,23 @@ export default function AEDReportModal({ aed, onClose }) {
         ) : (
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+              <section className="space-y-2" aria-label="ประวัติการแจ้งของเครื่องนี้">
+                <h3 className="font-semibold">ประวัติการแจ้งของเครื่องนี้</h3>
+                {historyError ? <Notice tone="danger">โหลดประวัติไม่สำเร็จ</Notice> : !history ? <p role="status">กำลังโหลดประวัติ…</p> : history.reports.length === 0 ? <p className="text-sm text-slate-600">ยังไม่เคยมีการแจ้งปัญหาเครื่องนี้</p> : <>
+                  {openCount > 0 && <Notice tone="warning">เครื่องนี้มีการแจ้งปัญหาแล้ว {openCount} เรื่อง ยังไม่ปิด — ตรวจรายการด้านล่างก่อนแจ้งซ้ำ</Notice>}
+                  <ul className="max-h-56 space-y-2 overflow-y-auto" tabIndex={0} aria-label="รายการประวัติ">
+                    {history.reports.map((r) => <li key={r.id} className="space-y-1 rounded-xl border border-slate-200 p-2 text-sm">
+                      <p>{formatThaiDate(r.created_at)} · {REPORT_TYPES.find((type) => type.value === r.report_type)?.label || '—'}</p>
+                      <StatusBadge size="sm" tone={r.status === 'resolved' ? 'success' : 'warning'} icon={r.status === 'resolved' ? CheckCircle2 : AlertTriangle}>
+                        {{ pending: 'รอรับเรื่อง', in_progress: 'กำลังดำเนินการ', resolved: 'แก้ไขแล้ว' }[r.status] || '—'}
+                      </StatusBadge>
+                      <p>ผู้แจ้ง: {dash(r.reporter_name)} · หน่วย: {dash(r.reporter_facility_name)}</p>
+                      {r.description?.length > 100 ? <details><summary className="cursor-pointer break-words">{r.description.slice(0, 100)}… (ดูเพิ่มเติม)</summary><p className="whitespace-pre-wrap break-words">{r.description}</p></details>
+                        : <p className="break-words">{dash(r.description)}</p>}
+                    </li>)}
+                  </ul>
+                </>}
+              </section>
               {/* Report type selector */}
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-slate-700">
@@ -163,16 +192,10 @@ export default function AEDReportModal({ aed, onClose }) {
               {/* Reporter info (optional) */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="aed-report-name" className={LABEL_CLS}>ชื่อผู้แจ้ง (ถ้ามี)</label>
-                  <input
-                    id="aed-report-name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    maxLength={100}
-                    placeholder="ชื่อ-นามสกุล"
-                    className={INPUT_CLS}
-                  />
+                  <p className={LABEL_CLS}>ชื่อผู้แจ้ง</p>
+                  <p>{dash(history?.reporter.reporter_name)}</p>
+                  <p className={LABEL_CLS}>หน่วยบริการ</p>
+                  <p>{dash(history?.reporter.reporter_facility_name)}</p>
                 </div>
                 <div>
                   <label htmlFor="aed-report-phone" className={LABEL_CLS}>เบอร์ติดต่อ (ถ้ามี)</label>

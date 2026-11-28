@@ -1,8 +1,13 @@
 'use client';
+import { TableRegion } from '@/app/components/ui/table-region';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+import AEDReportFilters from '@/app/components/AEDReportFilters';
+import { StatusBadge } from '@/app/components/ui/status-badge';
+import { summarizeReports } from '@/app/lib/aed-report-filters';
+import { formatThaiDate, dash } from '@/app/lib/format';
 import { apiFetch } from '@/app/lib/client-api';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AEDModal from '@/app/components/AEDModal';
@@ -27,11 +32,11 @@ const REPORT_TYPE_CONFIG = {
   maintenance: { label: 'ต้องการบำรุงรักษา',        icon: Wrench,        iconCls: 'text-amber-600' },
   battery:     { label: 'แบตเตอรี่หมด/ใกล้หมด',    icon: BatteryLow,    iconCls: 'text-orange-600' },
   missing:     { label: 'เครื่องหาย/สูญหาย',        icon: PackageSearch, iconCls: 'text-rose-600' },
-  other:       { label: 'อื่นๆ',                     icon: HelpCircle,    iconCls: 'text-slate-500' },
+  other:       { label: 'อื่นๆ',                     icon: HelpCircle,    iconCls: 'text-muted-foreground' },
 };
 
 const REPORT_STATUS_CONFIG = {
-  pending:     { label: 'รอดำเนินการ',    dot: 'bg-red-500',     text: 'text-red-700' },
+  pending:     { label: 'รอรับเรื่อง',     dot: 'bg-red-500',     text: 'text-red-700' },
   in_progress: { label: 'กำลังดำเนินการ', dot: 'bg-amber-500',   text: 'text-amber-700' },
   resolved:    { label: 'แก้ไขแล้ว',      dot: 'bg-emerald-500', text: 'text-emerald-700' },
 };
@@ -58,15 +63,15 @@ const FACILITY_COLUMNS = [
 ];
 
 // Shared class strings (see brief: list-page conventions)
-const INPUT_CLS = 'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
-const BTN_PRIMARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50';
-const BTN_SECONDARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50';
-const BTN_DANGER = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700';
-const ICON_BTN = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900';
-const ROW_ICON_BTN = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50';
+const INPUT_CLS = 'min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-brand placeholder-slate-400 focus:border-brand-2 focus:outline-none focus:ring-2 focus:ring-brand-2/20';
+const BTN_PRIMARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50';
+const BTN_SECONDARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background';
+const BTN_DANGER = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-danger-soft px-4 text-sm font-semibold text-danger hover:bg-danger/15';
+const ICON_BTN = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-background hover:text-brand';
+const ROW_ICON_BTN = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-background';
 const ROW_ICON_BTN_DANGER = `${ROW_ICON_BTN} hover:border-red-200 hover:bg-red-50 hover:text-red-700`;
-const TH_CLS = 'bg-slate-50 px-3 py-2.5 text-left text-xs font-medium text-slate-600 whitespace-nowrap';
-const TD_CLS = 'px-3 py-2.5 text-sm text-slate-700';
+const TH_CLS = 'bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap';
+const TD_CLS = 'px-3 py-2.5 text-sm text-foreground';
 
 const MapView = dynamic(() => import('@/app/components/MapView'), { ssr: false });
 
@@ -105,12 +110,12 @@ function SortableTh({ col, label, sortBy, sortDir, onSort }) {
     <th
       scope="col"
       aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className="bg-slate-50 p-0 text-left text-xs font-medium text-slate-600 whitespace-nowrap"
+      className="bg-background p-0 text-left text-xs font-medium text-muted-foreground whitespace-nowrap"
     >
       <button
         type="button"
         onClick={() => onSort(col)}
-        className={`inline-flex w-full items-center gap-1 px-3 py-2.5 text-left hover:text-slate-900 ${active ? 'text-slate-900' : ''}`}
+        className={`inline-flex w-full items-center gap-1 px-3 py-2.5 text-left hover:text-brand ${active ? 'text-brand' : ''}`}
       >
         {label}
         <Icon className={`h-3.5 w-3.5 ${active ? 'text-sky-600' : 'text-slate-400'}`} aria-hidden="true" />
@@ -121,7 +126,7 @@ function SortableTh({ col, label, sortBy, sortDir, onSort }) {
 
 function StatusDot({ active }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm ${active ? 'text-emerald-700' : 'text-slate-500'}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm ${active ? 'text-emerald-700' : 'text-muted-foreground'}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden="true" />
       {active ? 'ใช้งาน' : 'ปิด'}
     </span>
@@ -130,10 +135,10 @@ function StatusDot({ active }) {
 
 function SkeletonRows({ cols, rows = 8 }) {
   return Array.from({ length: rows }).map((_, i) => (
-    <tr key={i} className="border-t border-slate-100">
+    <tr key={i} className="border-t border-border">
       {Array.from({ length: cols }).map((__, j) => (
         <td key={j} className={TD_CLS}>
-          <span className={`block h-4 animate-pulse rounded bg-slate-100 ${j === 1 ? 'w-48' : 'w-16'}`} />
+          <span className={`block h-4 animate-pulse rounded bg-muted ${j === 1 ? 'w-48' : 'w-16'}`} />
         </td>
       ))}
     </tr>
@@ -146,7 +151,7 @@ function ViewToggle({ value, onChange }) {
     { key: 'map', label: 'แผนที่', icon: MapIcon },
   ];
   return (
-    <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="มุมมอง">
+    <div className="inline-flex rounded-xl bg-muted p-1" role="group" aria-label="มุมมอง">
       {items.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
@@ -154,7 +159,7 @@ function ViewToggle({ value, onChange }) {
           onClick={() => onChange(key)}
           aria-pressed={value === key}
           className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ${
-            value === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            value === key ? 'bg-card text-brand shadow-sm' : 'text-muted-foreground hover:text-brand'
           }`}
         >
           <Icon className="h-4 w-4" aria-hidden="true" />
@@ -183,7 +188,7 @@ function SearchBox({ value, onChange, placeholder }) {
           onClick={() => onChange('')}
           aria-label="ล้างคำค้นหา"
           title="ล้างคำค้นหา"
-          className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-muted hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </button>
@@ -203,21 +208,21 @@ function ConfirmDeleteModal({ title, name, onCancel, onConfirm }) {
     // z-[3000]: above Leaflet panes/controls when the map view is open.
     <div className="fixed inset-0 z-[3000] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={onCancel} />
-      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-delete-title" className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-delete-title" className="relative w-full max-w-sm rounded-2xl border border-border bg-card shadow-card">
+        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex min-w-0 items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-red-50 text-red-600"><AlertCircle className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <h3 id="confirm-delete-title" className="text-lg font-semibold text-slate-900">{title}</h3>
-              <p className="mt-0.5 text-sm text-slate-500">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+              <h3 id="confirm-delete-title" className="text-lg font-semibold text-brand">{title}</h3>
+              <p className="mt-0.5 text-sm text-muted-foreground">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
             </div>
           </div>
-          <button type="button" onClick={onCancel} aria-label="ปิด" title="ปิด" className="flex h-10 w-10 flex-none items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <button type="button" onClick={onCancel} aria-label="ปิด" title="ปิด" className="flex h-10 w-10 flex-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-brand">
             <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="px-5 py-4 text-sm text-slate-700">คุณต้องการลบ &quot;<strong className="font-semibold text-slate-900">{name}</strong>&quot; ใช่ไหม?</p>
-        <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+        <p className="px-5 py-4 text-sm text-foreground">คุณต้องการลบ &quot;<strong className="font-semibold text-brand">{name}</strong>&quot; ใช่ไหม?</p>
+        <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
           <button type="button" onClick={onCancel} className={BTN_SECONDARY}>ยกเลิก</button>
           <button type="button" onClick={onConfirm} className={BTN_DANGER}>ลบข้อมูล</button>
         </div>
@@ -231,12 +236,7 @@ export default function AdminAedPage() {
   const router = useRouter();
   const pathname = usePathname();
   const [, setUser] = useState(null);
-  const [subTab, setSubTab] = useState(() => {
-    const requestedTab = searchParams.get('tab');
-    return requestedTab === 'aed' || requestedTab === 'reports'
-      ? requestedTab
-      : 'aed';
-  }); // 'aed' | 'reports'
+  const subTab = searchParams.get('tab') === 'reports' ? 'reports' : 'aed';
 
   // Health Facilities
   const [facilities, setFacilities] = useState([]);
@@ -260,6 +260,9 @@ export default function AdminAedPage() {
 
   // Reports
   const [reportsList, setReportsList] = useState([]);
+  const [reportOptions, setReportOptions] = useState({ districts: [], facilities: [] });
+  const [reportResultQuery, setReportResultQuery] = useState(null);
+  const reportQuery = searchParams.toString();
   const [reportsLoading, setReportsLoading] = useState(true);
 
   // Toast
@@ -271,7 +274,6 @@ export default function AdminAedPage() {
   }, []);
 
   const changeSubTab = (key) => {
-    setSubTab(key);
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', key);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
@@ -372,18 +374,24 @@ export default function AdminAedPage() {
   );
 
   // ── Reports ─────────────────────────────────────────
-  const loadReports = useCallback(async () => {
+  const loadReports = useCallback(async (signal) => {
     setReportsLoading(true);
     try {
-      const res = await apiFetch(`/api/reports`);
+      const params = new URLSearchParams(reportQuery);
+      params.set('includeOptions', '1');
+      const res = await apiFetch(`/api/reports?${params}`, { signal });
+      if (signal?.aborted) return;
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'โหลดข้อมูลรายงานไม่สำเร็จ');
-      if (Array.isArray(data)) setReportsList(data);
+      if (signal?.aborted) return;
+      setReportsList(data.rows);
+      setReportOptions(data.options);
+      setReportResultQuery(reportQuery);
     } catch (error) {
-      showToast(error?.message || 'โหลดข้อมูลรายงานไม่สำเร็จ', 'error');
+      if (!signal?.aborted) showToast(error?.message || 'โหลดข้อมูลรายงานไม่สำเร็จ', 'error');
     }
-    setReportsLoading(false);
-  }, [showToast]);
+    if (!signal?.aborted) setReportsLoading(false);
+  }, [reportQuery, showToast]);
 
   useEffect(() => {
     apiFetch(`/api/auth/me`)
@@ -392,9 +400,14 @@ export default function AdminAedPage() {
       .catch(() => {});
     queueMicrotask(() => {
       loadAedList();
-      loadReports();
     });
-  }, [loadAedList, loadReports]);
+  }, [loadAedList]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => { if (!controller.signal.aborted) loadReports(controller.signal); });
+    return () => controller.abort();
+  }, [loadReports]);
 
   const handleReportStatus = async (reportId, newStatus) => {
     const res = await apiFetch(`/api/reports/${reportId}`, {
@@ -403,8 +416,7 @@ export default function AdminAedPage() {
       body: JSON.stringify({ status: newStatus }),
     });
     if (res.ok) {
-      const updated = await res.json();
-      setReportsList((prev) => prev.map((r) => r.id === reportId ? updated : r));
+      await loadReports();
       showToast('อัปเดตสถานะรายงานสำเร็จ');
     } else {
       showToast('เกิดข้อผิดพลาด', 'error');
@@ -438,19 +450,19 @@ export default function AdminAedPage() {
                 <button type="button" onClick={loadAedList} className={ICON_BTN} title="รีเฟรช" aria-label="รีเฟรช">
                   <RefreshCw className={`h-4 w-4 ${aedLoading ? 'animate-spin' : ''}`} />
                 </button>
-                <button type="button" onClick={() => setAedModal({ open: true, aed: null })} className={BTN_PRIMARY}>
+                <button type="button" data-tour="aed-add" onClick={() => setAedModal({ open: true, aed: null })} className={BTN_PRIMARY}>
                   <Plus className="h-4 w-4" />เพิ่ม AED
                 </button>
               </>
             )}
             {subTab === 'reports' && (
               <>
-                <span className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700">
+                <span className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm text-foreground">
                   <span className={`h-2 w-2 rounded-full ${pendingReports > 0 ? 'bg-red-500' : 'bg-slate-300'}`} aria-hidden="true" />
-                  <span className="font-semibold tabular-nums text-slate-900">{pendingReports}</span>
+                  <span className="font-semibold tabular-nums text-brand">{pendingReports}</span>
                   รอดำเนินการ
                 </span>
-                <button type="button" onClick={loadReports} className={ICON_BTN} title="รีเฟรช" aria-label="รีเฟรช">
+                <button type="button" onClick={() => loadReports()} className={ICON_BTN} title="รีเฟรช" aria-label="รีเฟรช">
                   <RefreshCw className={`h-4 w-4 ${reportsLoading ? 'animate-spin' : ''}`} />
                 </button>
               </>
@@ -460,7 +472,7 @@ export default function AdminAedPage() {
       />
 
       {/* Sub-tabs */}
-      <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="ส่วนจัดการ AED">
+      <div className="flex gap-1 border-b border-border" role="tablist" data-tour="aed-tabs" aria-label="ส่วนจัดการ AED">
         {tabs.map(({ key, icon: Icon, label, count, alert, alertLabel }) => {
           const selected = subTab === key;
           return (
@@ -473,12 +485,12 @@ export default function AdminAedPage() {
               aria-controls={`aed-panel-${key}`}
               onClick={() => changeSubTab(key)}
               className={`-mb-px inline-flex min-h-10 flex-none items-center gap-2 border-b-2 px-3 text-sm font-medium ${
-                selected ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-600 hover:text-slate-900'
+                selected ? 'border-brand text-brand' : 'border-transparent text-muted-foreground hover:text-brand'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
-              <span className="hidden rounded-full bg-slate-100 px-2 text-xs tabular-nums text-slate-700 sm:inline">{count}</span>
+              <span className="hidden rounded-full bg-muted px-2 text-xs tabular-nums text-foreground sm:inline">{count}</span>
               {alert > 0 && (
                 <span className="rounded-full bg-red-600 px-2 text-xs font-semibold tabular-nums text-white" title={`${alert} ${alertLabel}`}>
                   <span className="sr-only">{alertLabel} </span>{alert > 99 ? '99+' : alert}
@@ -494,12 +506,12 @@ export default function AdminAedPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <SearchBox value={search} onChange={setSearch} placeholder="ค้นหาชื่อ, อำเภอ, ตำบล..." />
-            {search && <span className="text-sm text-slate-500 tabular-nums">แสดง {filtered.length} / {facilities.length} รายการ</span>}
+            {search && <span className="text-sm text-muted-foreground tabular-nums">แสดง {filtered.length} / {facilities.length} รายการ</span>}
             <div className="ml-auto"><ViewToggle value={activeTab} onChange={setActiveTab} /></div>
           </div>
 
           {activeTab === 'table' && (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <TableRegion label="เครื่อง AED" className="surface">
               <table className="w-full">
                 <thead>
                   <tr>
@@ -513,15 +525,15 @@ export default function AdminAedPage() {
                   {loading ? (
                     <SkeletonRows cols={FACILITY_COLUMNS.length + 1} />
                   ) : filtered.length === 0 ? (
-                    <tr><td colSpan={FACILITY_COLUMNS.length + 1} className="px-3 py-16 text-center text-sm text-slate-500">ยังไม่มีข้อมูล</td></tr>
+                    <tr><td colSpan={FACILITY_COLUMNS.length + 1} className="px-3 py-16 text-center text-sm text-muted-foreground">ยังไม่มีข้อมูล</td></tr>
                   ) : filtered.map((f) => (
-                    <tr key={f.id} className="border-t border-slate-100 hover:bg-slate-50/70">
-                      <td className={`${TD_CLS} tabular-nums text-slate-500`}>{f.id}</td>
-                      <td className={`${TD_CLS} font-medium text-slate-900`}>{f.name}</td>
+                    <tr key={f.id} className="border-t border-border hover:bg-background/70">
+                      <td className={`${TD_CLS} tabular-nums text-muted-foreground`}>{f.id}</td>
+                      <td className={`${TD_CLS} font-medium text-brand`}>{f.name}</td>
                       <td className={`${TD_CLS} whitespace-nowrap`}>{f.typecode}</td>
                       <td className={`${TD_CLS} whitespace-nowrap`}>{f.district_name || '-'}</td>
                       <td className={`${TD_CLS} whitespace-nowrap`}>{f.tambon || '-'}</td>
-                      <td className={`${TD_CLS} whitespace-nowrap tabular-nums text-slate-600`}>{parseFloat(f.lat).toFixed(4)}, {parseFloat(f.lon).toFixed(4)}</td>
+                      <td className={`${TD_CLS} whitespace-nowrap tabular-nums text-muted-foreground`}>{parseFloat(f.lat).toFixed(4)}, {parseFloat(f.lon).toFixed(4)}</td>
                       <td className={TD_CLS}><StatusDot active={f.is_active} /></td>
                       <td className={TD_CLS}>
                         <div className="flex items-center justify-end gap-1">
@@ -533,11 +545,11 @@ export default function AdminAedPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableRegion>
           )}
 
           {activeTab === 'map' && (
-            <div className="h-[calc(100vh-300px)] min-h-[500px] overflow-hidden rounded-xl border border-slate-200">
+            <div className="h-[calc(100vh-300px)] min-h-[500px] overflow-hidden rounded-xl border border-border">
               <MapView facilities={filtered} showLayers={true} />
             </div>
           )}
@@ -547,16 +559,16 @@ export default function AdminAedPage() {
       {/* ── AED Points ── */}
       {subTab === 'aed' && (
         <div id="aed-panel-aed" role="tabpanel" aria-labelledby="aed-tab-aed" className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="surface flex flex-wrap items-center gap-3 p-3" data-tour="aed-filters">
             <SearchBox value={aedSearch} onChange={setAedSearch} placeholder="ค้นหาชื่อ, อำเภอ, ตำบล..." />
-            <span className="text-sm text-slate-500 tabular-nums">
+            <span className="text-sm text-muted-foreground tabular-nums">
               {aedSearch ? `แสดง ${filteredAed.length} / ${aedList.length} รายการ` : `${aedList.length} รายการ`}
             </span>
             <div className="ml-auto"><ViewToggle value={aedActiveTab} onChange={setAedActiveTab} /></div>
           </div>
 
           {aedActiveTab === 'table' && (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <TableRegion label="เครื่อง AED" className="surface">
               <table className="w-full">
                 <thead>
                   <tr>
@@ -572,7 +584,7 @@ export default function AdminAedPage() {
                   ) : filteredAed.length === 0 ? (
                     <tr>
                       <td colSpan={AED_COLUMNS.length + 1} className="px-3 py-16 text-center">
-                        <p className="text-sm text-slate-600">{aedSearch ? `ไม่พบจุดบริการที่ตรงกับ "${aedSearch}"` : 'ยังไม่มีข้อมูลจุดบริการ AED'}</p>
+                        <p className="text-sm text-muted-foreground">{aedSearch ? `ไม่พบจุดบริการที่ตรงกับ "${aedSearch}"` : 'ยังไม่มีข้อมูลจุดบริการ AED'}</p>
                         <div className="mt-3">
                           {aedSearch ? (
                             <button type="button" onClick={() => setAedSearch('')} className={BTN_SECONDARY}>ล้างคำค้นหา</button>
@@ -586,9 +598,9 @@ export default function AdminAedPage() {
                     const missingCoord = a.lat == null;
                     const coordBadge = COORD_SOURCE_BADGE[a.coordinate_source];
                     return (
-                      <tr key={a.id} className="border-t border-slate-100 hover:bg-slate-50/70">
-                        <td className={`${TD_CLS} tabular-nums text-slate-500`}>{a.id}</td>
-                        <td className={`${TD_CLS} min-w-[14rem] font-medium text-slate-900`}>{a.location_name}</td>
+                      <tr key={a.id} className="border-t border-border hover:bg-background/70">
+                        <td className={`${TD_CLS} tabular-nums text-muted-foreground`}>{a.id}</td>
+                        <td className={`${TD_CLS} min-w-[14rem] font-medium text-brand`}>{a.location_name}</td>
                         <td className={`${TD_CLS} whitespace-nowrap`}>{a.manager_typecode || <span className="text-slate-400">-</span>}</td>
                         <td className={`${TD_CLS} whitespace-nowrap`}>{a.district_name || '-'}</td>
                         <td className={`${TD_CLS} whitespace-nowrap`}>{a.tambon_name || '-'}</td>
@@ -596,7 +608,7 @@ export default function AdminAedPage() {
                           {missingCoord ? (
                             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-red-700"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />ไม่มีพิกัด</span>
                           ) : (
-                            <span className="tabular-nums text-slate-600">{parseFloat(a.lat).toFixed(4)}, {parseFloat(a.lon).toFixed(4)}</span>
+                            <span className="tabular-nums text-muted-foreground">{parseFloat(a.lat).toFixed(4)}, {parseFloat(a.lon).toFixed(4)}</span>
                           )}
                         </td>
                         <td className={`${TD_CLS} whitespace-nowrap`}>
@@ -610,7 +622,7 @@ export default function AdminAedPage() {
                         <td className={TD_CLS}><StatusDot active={a.is_active} /></td>
                         <td className={TD_CLS}>
                           <div className="flex items-center justify-end gap-1">
-                            <button type="button" onClick={() => setAedModal({ open: true, aed: a })} className={ROW_ICON_BTN} title="แก้ไข" aria-label={`แก้ไข ${a.location_name}`}><Pencil className="h-4 w-4" /></button>
+                            <button type="button" data-tour="aed-edit" onClick={() => setAedModal({ open: true, aed: a })} className={ROW_ICON_BTN} title="แก้ไข" aria-label={`แก้ไข ${a.location_name}`}><Pencil className="h-4 w-4" /></button>
                             <button type="button" onClick={() => setAedDeleteConfirm(a)} className={ROW_ICON_BTN_DANGER} title="ลบ" aria-label={`ลบ ${a.location_name}`}><Trash2 className="h-4 w-4" /></button>
                           </div>
                         </td>
@@ -619,11 +631,11 @@ export default function AdminAedPage() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableRegion>
           )}
 
           {aedActiveTab === 'map' && (
-            <div className="h-[calc(100vh-300px)] min-h-[500px] overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="h-[calc(100vh-300px)] min-h-[500px] overflow-hidden rounded-xl border border-border bg-card">
               <MapView aedPoints={filteredAed} />
             </div>
           )}
@@ -632,31 +644,37 @@ export default function AdminAedPage() {
 
       {/* ── Reports ── */}
       {subTab === 'reports' && (
-        <div id="aed-panel-reports" role="tabpanel" aria-labelledby="aed-tab-reports">
-          {reportsLoading && reportsList.length === 0 ? (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white" aria-busy="true">
+        <div id="aed-panel-reports" data-tour="aed-report-status" role="tabpanel" aria-labelledby="aed-tab-reports" className="space-y-4">
+          <AEDReportFilters key={reportQuery} query={reportQuery} options={reportOptions}
+            onApply={(params) => router.replace(`${pathname}?${params}`, { scroll: false })} />
+          {reportResultQuery === reportQuery && <div className="flex flex-wrap gap-2" aria-label="สรุปรายงานที่กรอง">
+            {summarizeReports(reportsList).status.map(([label, count], i) => <StatusBadge key={label}
+              tone={['warning', 'info', 'success'][i]} icon={[AlertTriangle, Wrench, CheckCircle2][i]}>{label}: {count}</StatusBadge>)}
+          </div>}
+          {reportsLoading || reportResultQuery !== reportQuery ? (
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card" aria-busy="true">
               {Array.from({ length: 4 }).map((_, i) => (
                 <li key={i} className="space-y-2 px-4 py-4">
-                  <span className="block h-4 w-40 animate-pulse rounded bg-slate-100" />
-                  <span className="block h-4 w-72 max-w-full animate-pulse rounded bg-slate-100" />
+                  <span className="block h-4 w-40 animate-pulse rounded bg-muted" />
+                  <span className="block h-4 w-72 max-w-full animate-pulse rounded bg-muted" />
                 </li>
               ))}
             </ul>
           ) : reportsList.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-16 text-center">
+            <div className="rounded-xl border border-border bg-card px-4 py-16 text-center">
               <Bell className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-              <p className="mt-2 text-sm text-slate-600">ยังไม่มีรายงานปัญหา</p>
-              <button type="button" onClick={loadReports} className={`${BTN_SECONDARY} mt-3`}><RefreshCw className="h-4 w-4" />โหลดอีกครั้ง</button>
+              <p className="mt-2 text-sm text-muted-foreground">ยังไม่มีรายงานปัญหา</p>
+              <button type="button" onClick={() => loadReports()} className={`${BTN_SECONDARY} mt-3`}><RefreshCw className="h-4 w-4" />โหลดอีกครั้ง</button>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {reportsList.map((r) => {
-                const statusCfg = REPORT_STATUS_CONFIG[r.status] || { label: r.status, dot: 'bg-slate-400', text: 'text-slate-600' };
+                const statusCfg = REPORT_STATUS_CONFIG[r.status] || { label: r.status, dot: 'bg-slate-400', text: 'text-muted-foreground' };
                 const tc = REPORT_TYPE_CONFIG[r.report_type];
                 const TypeIcon = tc?.icon;
 
                 return (
-                  <li key={r.id} className="flex flex-col gap-3 px-4 py-4 hover:bg-slate-50/70 sm:flex-row sm:items-start">
+                  <li key={r.id} className="flex flex-col gap-3 px-4 py-4 hover:bg-background/70 sm:flex-row sm:items-start">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                         <span className={`inline-flex items-center gap-1.5 font-medium ${statusCfg.text}`}>
@@ -664,20 +682,19 @@ export default function AdminAedPage() {
                           {statusCfg.label}
                         </span>
                         {tc ? (
-                          <span className="inline-flex items-center gap-1.5 text-slate-700">
+                          <span className="inline-flex items-center gap-1.5 text-foreground">
                             <TypeIcon className={`h-4 w-4 ${tc.iconCls}`} aria-hidden="true" />{tc.label}
                           </span>
-                        ) : <span className="text-slate-700">{r.report_type}</span>}
-                        <span className="text-xs tabular-nums text-slate-500">#{r.id} · {new Date(r.created_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                        ) : <span className="text-foreground">{r.report_type}</span>}
+                        <span className="text-xs tabular-nums text-muted-foreground">#{r.id} · {formatThaiDate(r.created_at)}</span>
                       </div>
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className="text-sm font-medium text-brand">
                         {r.location_name}
-                        {r.district_name && <span className="font-normal text-slate-500"> · อำเภอ {r.district_name}</span>}
+                        {r.district_name && <span className="font-normal text-muted-foreground"> · อำเภอ {r.district_name}</span>}
                       </p>
-                      {r.description && <p className="text-sm text-slate-600">{r.description}</p>}
-                      {(r.reporter_name || r.reporter_phone) && (
-                        <p className="text-xs text-slate-500">ผู้แจ้ง: {r.reporter_name || '-'}{r.reporter_phone ? <span className="tabular-nums"> ({r.reporter_phone})</span> : ''}</p>
-                      )}
+                      {r.description && <p className="text-sm text-muted-foreground">{r.description}</p>}
+                      <p className="text-sm text-muted-foreground">ผู้แจ้ง: {dash(r.reporter_name)} · หน่วย: {dash(r.reporter_facility_name)}
+                        {r.reporter_phone ? <span className="tabular-nums"> ({r.reporter_phone})</span> : null}</p>
                     </div>
                     <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
                       {r.status !== 'in_progress' && r.status !== 'resolved' && (
@@ -731,7 +748,7 @@ export default function AdminAedPage() {
 
       {/* Toast */}
       {toast && (
-        <div role="status" className={`fixed bottom-6 right-6 z-[4000] flex max-w-[calc(100vw-3rem)] items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm font-medium shadow-xl ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
+        <div role="status" className={`fixed bottom-6 right-6 z-[4000] flex max-w-[calc(100vw-3rem)] items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm font-medium shadow-card ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>
           {toast.type === 'success' ? <CheckCircle className="h-4 w-4 flex-none" /> : <AlertCircle className="h-4 w-4 flex-none" />}
           {toast.message}
         </div>

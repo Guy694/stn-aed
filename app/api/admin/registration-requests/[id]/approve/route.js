@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { resolveFacilityId } from '@/app/lib/staff-facilities';
 import { query } from '@/app/lib/db';
 import { requireAdmin } from '@/app/lib/auth-guards';
 import { ensureRegistrationRequestTable, ensureThaiDColumns, ensureUserEmailColumn } from '@/app/lib/registration-requests';
@@ -70,9 +71,13 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: 'ThaiD นี้ผูกกับผู้ใช้อื่นแล้ว' }, { status: 409 });
     }
 
+    const body = await request.json().catch(() => null);
+    const facilityId = await resolveFacilityId(query, body?.facility_id ?? null);
+    if (facilityId === undefined) return NextResponse.json({ error: 'ไม่พบหน่วยบริการที่เปิดใช้งาน' }, { status: 400 });
+
     const insertResult = await query(
-      `INSERT INTO users (username, password_hash, full_name, email, role, line_user_id, thaid_pid)
-       VALUES (?, ?, ?, ?, 'user', ?, ?)`,
+      `INSERT INTO users (username, password_hash, full_name, email, role, line_user_id, thaid_pid, facility_id)
+       VALUES (?, ?, ?, ?, 'user', ?, ?, ?)`,
       [
         registration.username,
         registration.password_hash,
@@ -80,6 +85,7 @@ export async function POST(request, { params }) {
         registration.email || null,
         registration.line_user_id || null,
         registration.thaid_pid || null,
+        facilityId,
       ],
     );
 
@@ -116,6 +122,7 @@ export async function POST(request, { params }) {
       metadata: {
         source: registration.source,
         createdUserId: userId,
+        facility_id: facilityId,
         approvalEmail,
       },
     });

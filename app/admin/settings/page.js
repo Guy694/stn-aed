@@ -106,7 +106,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={saveSettings}
               disabled={loading || saving || !hasChanges}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
               {saving ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า'}
@@ -118,46 +118,46 @@ export default function AdminSettingsPage() {
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div>}
 
-      <section className="max-w-3xl rounded-xl border border-slate-200 bg-white" aria-labelledby="login-channels-title">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h2 id="login-channels-title" className="text-base font-semibold text-slate-900">ช่องทางเข้าสู่ระบบ</h2>
-          <p className="mt-0.5 text-sm text-slate-600">การเข้าสู่ระบบด้วย username และรหัสผ่านเปิดใช้งานเสมอ</p>
+      <section className="max-w-3xl rounded-xl border border-border bg-card" aria-labelledby="login-channels-title">
+        <div className="border-b border-border px-5 py-4">
+          <h2 id="login-channels-title" className="text-base font-semibold text-brand">ช่องทางเข้าสู่ระบบ</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">การเข้าสู่ระบบด้วย username และรหัสผ่านเปิดใช้งานเสมอ</p>
         </div>
 
         {loading ? (
-          <ul className="divide-y divide-slate-100" aria-busy="true">
+          <ul className="divide-y divide-border" aria-busy="true">
             {CHANNELS.map(({ key }) => (
               <li key={key} className="flex items-center gap-4 px-5 py-4">
-                <span className="h-10 w-10 flex-none animate-pulse rounded-xl bg-slate-100" />
+                <span className="h-10 w-10 flex-none animate-pulse rounded-xl bg-muted" />
                 <div className="flex-1 space-y-2">
-                  <span className="block h-4 w-32 animate-pulse rounded bg-slate-100" />
-                  <span className="block h-3 w-64 max-w-full animate-pulse rounded bg-slate-100" />
+                  <span className="block h-4 w-32 animate-pulse rounded bg-muted" />
+                  <span className="block h-3 w-64 max-w-full animate-pulse rounded bg-muted" />
                 </div>
-                <span className="h-6 w-11 flex-none animate-pulse rounded-full bg-slate-100" />
+                <span className="h-6 w-11 flex-none animate-pulse rounded-full bg-muted" />
               </li>
             ))}
           </ul>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {CHANNELS.map(({ key, title, description, Icon }) => {
               const enabled = Boolean(settings[key]);
               const changed = initialSettings && initialSettings[key] !== enabled;
               return (
                 <li key={key} className="flex items-start gap-4 px-5 py-4">
-                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
+                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-border bg-card text-foreground">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                      <h3 className="text-sm font-semibold text-brand">{title}</h3>
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                         <span className={`h-2 w-2 rounded-full ${enabled ? 'bg-emerald-500' : 'bg-slate-400'}`} aria-hidden="true" />
                         {enabled ? 'เปิดใช้งาน' : 'ปิดอยู่'}
                       </span>
                       {changed && <span className="text-xs text-amber-700">ยังไม่บันทึก</span>}
                     </div>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p>
-                    <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-slate-500">
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+                    <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden="true" />
                       {enabled ? 'ผู้ใช้จะเห็นปุ่มนี้บนหน้าเข้าสู่ระบบ' : 'ปุ่มนี้จะถูกซ่อน และ OAuth route จะไม่อนุญาตให้เข้า'}
                     </p>
@@ -173,8 +173,8 @@ export default function AdminSettingsPage() {
                       onChange={() => toggleChannel(key)}
                       className="peer sr-only"
                     />
-                    <span className={`relative h-6 w-11 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/40 peer-focus-visible:ring-offset-2 ${enabled ? 'bg-sky-600' : 'bg-slate-300'}`}>
-                      <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-[left] ${enabled ? 'left-6' : 'left-1'}`} />
+                    <span className={`relative h-6 w-11 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand-2/40 peer-focus-visible:ring-offset-2 ${enabled ? 'bg-brand' : 'bg-slate-300'}`}>
+                      <span className={`absolute top-1 h-4 w-4 rounded-full bg-card shadow-sm transition-[left] ${enabled ? 'left-6' : 'left-1'}`} />
                     </span>
                   </label>
                 </li>
