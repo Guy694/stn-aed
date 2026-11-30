@@ -1,0 +1,7 @@
+{
+  "redirects": [
+    { "source": "/", "destination": "https://stn.moph.go.th/stn-aed/map/", "permanent": false },
+    { "source": "/map", "destination": "https://stn.moph.go.th/stn-aed/map/", "permanent": false },
+    { "source": "/map/", "destination": "https://stn.moph.go.th/stn-aed/map/", "permanent": false }
+  ]
+}
