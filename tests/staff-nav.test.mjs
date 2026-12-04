@@ -10,6 +10,14 @@ const none = {
 
 const keys = (groups) => groups.flatMap((g) => g.items.map((i) => i.key));
 
+test('AED directory and AED management have distinct labels and permissions', () => {
+  const staff = buildStaffNav({ role: 'user', permissions: { my_reports: true } });
+  assert.equal(findActiveNavItem(staff, '/my-reports/')?.label, 'AED');
+  assert.equal(findActiveNavItem(staff, '/admin/aed/'), null);
+  const manager = buildStaffNav({ role: 'user', permissions: { manage_aed: true } });
+  assert.equal(findActiveNavItem(manager, '/admin/aed/')?.label, 'จัดการ AED');
+});
+
 test('admin sees every item including the admin group', () => {
   const nav = buildStaffNav({ role: 'admin', permissions: none });
   assert.deepEqual(nav.map((g) => g.key), ['overview', 'data', 'admin', 'help']);

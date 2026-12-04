@@ -28,6 +28,30 @@ const STATUS_CONFIG = {
 const INPUT_CLS = 'min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-brand placeholder-slate-400 focus:border-brand-2 focus:outline-none focus:ring-2 focus:ring-brand-2/20';
 const BTN_SECONDARY = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-background';
 const ICON_BTN = 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-background hover:text-brand';
+const PAGE_SIZE = 25;
+
+function AedDetails({ aed }) {
+  const active = aed.is_active == null ? 'ไม่ระบุ' : Number(aed.is_active) === 1 ? 'เปิดใช้งาน' : 'ไม่เปิดใช้งาน';
+  const coordinates = aed.lat != null && aed.lon != null ? `${aed.lat}, ${aed.lon}` : null;
+  const fields = [
+    ['สถานที่ติดตั้ง', aed.location_name], ['ตำบล', aed.tambon_name], ['อำเภอ', aed.district_name],
+    ['ประเภทหน่วยงาน', aed.manager_typecode], ['จำนวนเครื่อง', aed.quantity_total],
+    ['สถานะในทะเบียน', active], ['พิกัด', coordinates], ['อัปเดตล่าสุด', formatThaiDate(aed.updated_at)],
+  ];
+  return (
+    <details className="min-w-0">
+      <summary className={`${BTN_SECONDARY} inline-flex cursor-pointer`} aria-label={`ดูรายละเอียด ${aed.location_name}`}>ดูรายละเอียด</summary>
+      <dl className="mt-3 grid gap-3 rounded-xl bg-background p-3 sm:grid-cols-2">
+        {fields.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="break-words text-sm text-brand">{dash(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
 
 function SkeletonList({ rows = 6 }) {
   return (
@@ -50,6 +74,8 @@ export default function MyReportsPage() {
   const [aedList, setAedList] = useState([]);
   const [aedSearch, setAedSearch] = useState('');
   const [aedLoading, setAedLoading] = useState(true);
+  const [aedError, setAedError] = useState(false);
+  const [aedPage, setAedPage] = useState(1);
 
   const [reports, setReports] = useState([]);
   const [reportsLoading, setReportsLoading] = useState(true);
@@ -60,12 +86,17 @@ export default function MyReportsPage() {
 
   async function loadAed() {
     setAedLoading(true);
+    setAedError(false);
     try {
       const res = await apiFetch(`/api/aed`);
       const data = await res.json();
-      if (Array.isArray(data)) setAedList(data);
-    } catch {}
-    setAedLoading(false);
+      if (!res.ok || !Array.isArray(data)) throw new Error('Could not load AED list');
+      setAedList(data);
+    } catch {
+      setAedError(true);
+    } finally {
+      setAedLoading(false);
+    }
   }
 
   async function loadOpenCounts() {
@@ -96,20 +127,25 @@ export default function MyReportsPage() {
     });
   }, []);
 
-  const filteredAed = useMemo(() =>
-    aedList.filter((a) =>
-      !aedSearch ||
-      a.location_name?.toLowerCase().includes(aedSearch.toLowerCase()) ||
-      a.district_name?.toLowerCase().includes(aedSearch.toLowerCase()) ||
-      a.tambon_name?.toLowerCase().includes(aedSearch.toLowerCase())
-    ).slice(0, 50),
-    [aedList, aedSearch]
-  );
+  const filteredAed = useMemo(() => {
+    const search = aedSearch.trim().toLowerCase();
+    return search ? aedList.filter((aed) => [aed.location_name, aed.district_name, aed.tambon_name]
+      .some((value) => value?.toLowerCase().includes(search))) : aedList;
+  }, [aedList, aedSearch]);
+  const totalPages = Math.max(1, Math.ceil(filteredAed.length / PAGE_SIZE));
+  const page = Math.min(aedPage, totalPages);
+  const start = (page - 1) * PAGE_SIZE;
+  const visibleAed = filteredAed.slice(start, start + PAGE_SIZE);
+
+  function changeSearch(value) {
+    setAedSearch(value);
+    setAedPage(1);
+  }
 
   const pendingCount = reports.filter((r) => r.status === 'pending').length;
 
   const tabs = [
-    { key: 'report', label: 'แจ้งปัญหาเครื่อง AED', icon: AlertTriangle },
+    { key: 'report', label: 'รายการ AED', icon: Zap },
     { key: 'history', label: 'ประวัติการแจ้ง', icon: Clock, count: reports.length, alert: pendingCount },
   ];
 
@@ -117,8 +153,8 @@ export default function MyReportsPage() {
     <div className="space-y-5">
       <AdminPageHeader
         icon={Zap}
-        title="แจ้งรายงานเครื่อง AED"
-        description="ค้นหาเครื่อง AED และแจ้งปัญหา เจ้าหน้าที่จะดำเนินการต่อ"
+        title="AED"
+        description="ค้นหาจุดติดตั้ง ดูรายละเอียดเครื่อง และแจ้งปัญหา AED"
         actions={activeTab === 'history' ? (
           <button
             type="button"
@@ -133,7 +169,7 @@ export default function MyReportsPage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border" role="tablist" data-tour="reports-tabs" aria-label="แจ้งรายงาน AED">
+      <div className="flex gap-1 border-b border-border" role="tablist" data-tour="reports-tabs" aria-label="ข้อมูล AED">
         {tabs.map(({ key, label, icon: Icon, count, alert }) => {
           const selected = activeTab === key;
           return (
@@ -174,7 +210,7 @@ export default function MyReportsPage() {
               <input
                 type="search"
                 value={aedSearch}
-                onChange={(e) => setAedSearch(e.target.value)}
+                onChange={(e) => changeSearch(e.target.value)}
                 placeholder="ค้นหาชื่อสถานที่, อำเภอ, ตำบล..."
                 aria-label="ค้นหาเครื่อง AED"
                 className={`${INPUT_CLS} pl-9 pr-10`}
@@ -182,7 +218,7 @@ export default function MyReportsPage() {
               {aedSearch && (
                 <button
                   type="button"
-                  onClick={() => setAedSearch('')}
+                  onClick={() => changeSearch('')}
                   aria-label="ล้างคำค้นหา"
                   title="ล้างคำค้นหา"
                   className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-muted hover:text-foreground"
@@ -198,21 +234,27 @@ export default function MyReportsPage() {
 
           {aedLoading ? (
             <SkeletonList />
+          ) : aedError ? (
+            <div role="alert" className="surface p-4 text-sm">
+              <p>โหลดรายการ AED ไม่สำเร็จ</p>
+              <button type="button" onClick={loadAed} className={`${BTN_SECONDARY} mt-2`}>ลองอีกครั้ง</button>
+            </div>
           ) : filteredAed.length === 0 ? (
             <div className="rounded-xl border border-border bg-card px-4 py-16 text-center">
               <Zap className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
               <p className="mt-2 text-sm text-muted-foreground">ไม่พบข้อมูล AED</p>
               {aedSearch && (
-                <button type="button" onClick={() => setAedSearch('')} className={`${BTN_SECONDARY} mt-3`}>ล้างคำค้นหา</button>
+                <button type="button" onClick={() => changeSearch('')} className={`${BTN_SECONDARY} mt-3`}>ล้างคำค้นหา</button>
               )}
             </div>
           ) : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-              {filteredAed.map((aed) => {
+              {visibleAed.map((aed) => {
                 const place = [aed.tambon_name, aed.district_name].filter(Boolean).join(' · ');
                 return (
-                  <li key={aed.id} className="flex items-center gap-3 px-4 py-3 hover:bg-background/70">
-                    <div className="min-w-0 flex-1">
+                  <li key={aed.id} className="space-y-2 px-4 py-3 hover:bg-background/70">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                       <p className="line-clamp-2 text-sm font-medium text-brand">{aed.location_name}</p>
                       {openCounts[aed.id] > 0 && <StatusBadge size="sm" tone="warning" icon={AlertTriangle}>มีรายงานค้าง ({openCounts[aed.id]})</StatusBadge>}
                       {place && (
@@ -225,20 +267,26 @@ export default function MyReportsPage() {
                     <button
                       type="button"
                       onClick={() => setReportModal(aed)} data-tour="reports-report-btn"
-                      aria-label={`แจ้งปัญหา ${aed.location_name}`}
+                      aria-label={`แจ้งปัญหา AED: ${aed.location_name}`}
                       className={`${BTN_SECONDARY} flex-none px-3`}
                     >
                       <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                      แจ้งปัญหา
+                      แจ้งปัญหา AED
                     </button>
+                    </div>
+                    <AedDetails aed={aed} />
                   </li>
                 );
               })}
             </ul>
           )}
 
-          {!aedLoading && filteredAed.length === 50 && (
-            <p className="text-center text-sm text-muted-foreground">แสดงผล 50 รายการแรก กรุณาค้นหาเพื่อกรอง</p>
+          {!aedLoading && !aedError && totalPages > 1 && (
+            <nav aria-label="หน้ารายการ AED" className="flex flex-wrap items-center justify-center gap-2 text-sm">
+              <button type="button" disabled={page === 1} onClick={() => setAedPage(page - 1)} className={`${BTN_SECONDARY} disabled:opacity-50`}>ก่อนหน้า</button>
+              <span role="status" className="tabular-nums">หน้า {page} / {totalPages}</span>
+              <button type="button" disabled={page === totalPages} onClick={() => setAedPage(page + 1)} className={`${BTN_SECONDARY} disabled:opacity-50`}>ถัดไป</button>
+            </nav>
           )}
         </div>
       )}

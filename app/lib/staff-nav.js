@@ -16,10 +16,10 @@ const GROUPS = [
     label: 'ข้อมูล',
     items: [
       { key: 'facilities', label: 'หน่วยบริการ', href: '/admin/facilities', icon: 'building', adminOnly: true },
-      { key: 'manage_aed', label: 'AED', href: '/admin/aed', icon: 'aed', permission: 'manage_aed', badge: 'openReports', dashboardModule: 'aed' },
+      { key: 'manage_aed', label: 'จัดการ AED', href: '/admin/aed', icon: 'aed', permission: 'manage_aed', badge: 'openReports', dashboardModule: 'aed' },
       { key: 'manage_dental', label: 'ทันตกรรม', href: '/admin/dental', icon: 'dental', permission: 'manage_dental', dashboardModule: 'dental' },
       { key: 'manage_health_stations', label: 'สถานีสุขภาพ', href: '/admin/health-stations', icon: 'station', permission: 'manage_health_stations', dashboardModule: 'health-stations' },
-      { key: 'my_reports', label: 'แจ้งปัญหา AED', href: '/my-reports', icon: 'report', permission: 'my_reports' },
+      { key: 'my_reports', label: 'AED', href: '/my-reports', icon: 'report', permission: 'my_reports' },
     ],
   },
   {

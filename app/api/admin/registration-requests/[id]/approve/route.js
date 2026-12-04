@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 
 import { resolveFacilityId } from '@/app/lib/staff-facilities';
-import { query } from '@/app/lib/db';
+import { getPool, query } from '@/app/lib/db';
 import { requireAdmin } from '@/app/lib/auth-guards';
 import { ensureRegistrationRequestTable, ensureThaiDColumns, ensureUserEmailColumn } from '@/app/lib/registration-requests';
 import { writeAuditLog } from '@/app/lib/audit-log';
 import { sendRegistrationApprovedEmail } from '@/app/lib/email';
+import { ensureModulePermissionTable } from '@/app/lib/module-permissions';
+import { persistApprovedRegistration } from '@/app/lib/registration-approval';
 
 export async function POST(request, { params }) {
   const { session, response } = await requireAdmin();
@@ -75,28 +77,26 @@ export async function POST(request, { params }) {
     const facilityId = await resolveFacilityId(query, body?.facility_id ?? null);
     if (facilityId === undefined) return NextResponse.json({ error: 'ไม่พบหน่วยบริการที่เปิดใช้งาน' }, { status: 400 });
 
-    const insertResult = await query(
-      `INSERT INTO users (username, password_hash, full_name, email, role, line_user_id, thaid_pid, facility_id)
-       VALUES (?, ?, ?, ?, 'user', ?, ?, ?)`,
-      [
-        registration.username,
-        registration.password_hash,
-        registration.full_name,
-        registration.email || null,
-        registration.line_user_id || null,
-        registration.thaid_pid || null,
-        facilityId,
-      ],
-    );
-
-    const userId = insertResult.insertId;
-
-    await query(
-      `UPDATE staff_registration_requests
-       SET status = 'approved', reviewed_by = ?, reviewed_at = NOW(), user_id = ?
-       WHERE id = ?`,
-      [session.userId, userId, requestId],
-    );
+    await ensureModulePermissionTable();
+    const connection = await getPool().getConnection();
+    let userId;
+    try {
+      await connection.beginTransaction();
+      userId = await persistApprovedRegistration(
+        async (sql, params) => (await connection.execute(sql, params))[0],
+        { registration, requestId, reviewerId: session.userId, facilityId },
+      );
+      if (userId === null) {
+        await connection.rollback();
+        return NextResponse.json({ error: 'คำขอนี้ถูกดำเนินการแล้ว' }, { status: 409 });
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
 
     let approvalEmail = { skipped: true, reason: 'No email on registration request' };
     if (registration.email) {

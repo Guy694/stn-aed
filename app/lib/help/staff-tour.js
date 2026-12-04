@@ -21,7 +21,7 @@ export function buildStaffTour({ role, permissions }) {
     step('dash-kpis', '/dashboard', 'ตัวเลขสรุป', 'อ่านจำนวนจุดบริการและสถานะจากการ์ดสรุป ตัวเลขเปลี่ยนตามตัวกรองที่เลือก', 'dash-kpis'),
   );
   if (has('my_reports')) steps.push(
-    step('reports-search', '/my-reports', 'ค้นหาเครื่อง AED', 'ค้นหาจากชื่อสถานที่ อำเภอ หรือตำบลในแท็บแจ้งปัญหาเครื่อง AED', 'reports-search'),
+    step('reports-search', '/my-reports', 'ค้นหาเครื่อง AED', 'ค้นหาจากชื่อสถานที่ อำเภอ หรือตำบลในแท็บรายการ AED แล้วกดดูรายละเอียดเพื่อยืนยันจุดติดตั้ง', 'reports-search'),
     step('reports-report', '/my-reports', 'แจ้งปัญหาเครื่อง AED', 'ปุ่มแจ้งปัญหาอยู่ข้างเครื่องแต่ละรายการ ใช้ดูประวัติและสถานะก่อนระบุปัญหาที่พบ ระบบบันทึกชื่อและหน่วยจากบัญชี', 'reports-report-btn'),
     step('reports-status', '/my-reports', 'ติดตามสถานะรายงาน', 'เปิดแท็บประวัติการแจ้งเพื่อดูรายการที่เคยส่งและสถานะล่าสุด', 'reports-tabs'),
   );
